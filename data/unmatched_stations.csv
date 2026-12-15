@@ -1,0 +1,7 @@
+opis_id,name,address,city,state,rack_id,price,lat,lon,geocode_source,geocode_confidence,alternate_names
+65518,KWIK FILL #239,ST 51,Crescent,PA,165,3.799000,,,none,0.0,
+66243,CIRCLE K #4707000,SR-9,Baileyville,ME,170,3.899000,,,none,0.0,
+70563,PILOT DEALER #1234,US-93 & CR-145,Willow Beach,AZ,910,3.839000,,,none,0.0,PILOT #1234
+70916,TA Express White Hills,US-93,Willow Beach,AZ,910,3.779000,,,none,0.0,
+71242,LAST STOP TRAVEL CENTER,US-93,Willow Beach,AZ,910,3.495667,,,none,0.0,
+72690,Noble East Lyme,"I-95, EXIT 75",East Lyme,CT,100,3.759000,,,none,0.0,

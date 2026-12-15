@@ -1,0 +1,32 @@
+[project]
+name = "fuelroute"
+version = "1.0.0"
+description = "Cheapest fuel stops along a US driving route (Django + DRF)."
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["stations/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "C4", "PTH", "DJ"]
+ignore = ["RUF012", "PTH123"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B", "PTH"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "fuelroute.settings.test"
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning:environ.*"]
+
+[tool.coverage.run]
+source = ["stations", "routing", "api", "fuelroute"]
+omit = ["*/migrations/*", "*/settings/*", "fuelroute/asgi.py", "fuelroute/wsgi.py", "manage.py",
+        "stations/management/commands/build_gazetteer.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
