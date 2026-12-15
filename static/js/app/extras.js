@@ -183,7 +183,8 @@ if (store.map) {
 
 // ---------------------------------------------------------------- keyboard shortcuts
 const KEYS = [
-  ["1 – 5", "Plan, Live, Trips, Garage, Account tabs"],
+  ["1 / 2", "Plan or Live mode"],
+  ["G then D · P · T · I · F · S", "Go to Dashboard, Planner, Trips, Insights, Fleet, Settings"],
   ["F", "Focus on the map (hide the sidebar)"],
   ["M", "Next map style (auto, streets, satellite)"],
   ["T", "Light / dark theme"],
@@ -210,15 +211,20 @@ function help() {
   dlg.classList.add("open");
   dlg.querySelector(".modal-x").focus();
 }
-const TABS = ["plan", "live", "trips", "garage", "account"];
+const TABS = ["plan", "live"];
+const GO = { d: "/app/", p: "/app/plan/", t: "/app/trips/", i: "/app/insights/", f: "/app/fleet/", s: "/app/settings/" };
+let goPending = 0;
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
   if (e.key === "Escape") { $("#keys-modal")?.classList.remove("open"); return; }
   if (document.querySelector(".modal.open, .palette.open")) return;
   const k = e.key.toLowerCase();
+  if (Date.now() - goPending < 1200 && GO[k]) { location.href = GO[k]; return; }
+  goPending = 0;
+  if (k === "g") { goPending = Date.now(); return; }
   if (k === "?") help();
-  else if (/^[1-5]$/.test(k)) window.dispatchEvent(new CustomEvent("fr:tab", { detail: TABS[Number(k) - 1] }));
+  else if (/^[1-2]$/.test(k)) window.dispatchEvent(new CustomEvent("fr:tab", { detail: TABS[Number(k) - 1] }));
   else if (k === "f") toggleFocus();
   else if (k === "m") { const ks = Object.keys(MAP_STYLES); setStyle(ks[(ks.indexOf(mapStyle()) + 1) % ks.length]); }
   else if (k === "t") $("#theme-btn")?.click();

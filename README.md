@@ -48,7 +48,7 @@ A product website on top of the public API, served by Django (one repo, one depl
 | `/login/`, `/signup/` | everyone | Sign-in / sign-up with the **demo account** (credentials shown, plus a one-click demo button), password show/hide and a strength meter |
 | `/about/` | everyone | How the algorithm works |
 | `/app/` | signed in | **Dashboard**: KPIs, quick plan, getting-started checklist, fuel cost per plan chart, recent and pinned routes, diesel market snapshot, live feed |
-| `/app/plan/` | signed in | **Route planner** with the Plan · Live · Trips · Garage · Account tabs (the 38 features below) |
+| `/app/plan/` | signed in | **Route planner** with a Plan / Live switch (the planning features below) |
 | `/app/trips/` | signed in | **Trips & history**: saved vs. history, search, sort, pin, delete, totals, CSV export |
 | `/app/stations/` | signed in | **Station explorer** map |
 | `/app/insights/` | signed in | **Price insights**: price by state (chart or table, filterable), price histogram, compare two states, the 12 cheapest stops |
@@ -63,7 +63,9 @@ The app pages share a navigation rail (a drawer on phones) with the dashboard, p
 
 **The API stays public.** The assessment's `/api/v1/route/` (and the other read endpoints) work without signing in. Only the website's app pages need a login.
 
-### 38 features (Plan · Live · Trips · Garage · Account · Map)
+### 38 features
+
+Each feature lives in exactly one place: the planner holds what needs the map (Plan and Live); trips, vehicles and the account have their own pages in the sidebar.
 
 | # | Feature | Where |
 |---|---|---|
@@ -88,12 +90,12 @@ The app pages share a navigation rail (a drawer on phones) with the dashboard, p
 | 19 | Live next stop, progress bar with stop markers, follow-truck camera | Live |
 | 20 | Live trip log: refuels, milestones and low-fuel warnings; pause/resume at the same mile; 10×–120× speed | Live |
 | 21 | "Happening now" feed: what everyone is planning, with today's totals (anonymous) | Live |
-| 22 | Saved trips: pin, delete, re-plan with the same options | Trips |
-| 23 | History of every plan while signed in (or recent trips on this device for guests) | Trips |
-| 24 | Garage: add/remove your vehicles | Garage |
-| 25 | Sign up / sign in / sign out (email + password) | Account |
-| 26 | Personal stats: trips, miles, fuel planned, savings vs. naive | Account |
-| 27 | API token: create, rotate, revoke (shown once, with a curl example) | Account |
+| 22 | Saved trips: pin, delete, re-plan with the same options | Trips & history page |
+| 23 | History of every plan, with totals and CSV export | Trips & history page |
+| 24 | Your vehicles: add/remove, annual budget, fleet comparison | Fleet page |
+| 25 | Sign up / sign in / sign out (email + password), demo account | Sign-in page |
+| 26 | Personal stats: trips, miles, fuel planned, savings vs. naive | Dashboard |
+| 27 | API token: create, rotate, revoke (shown once), code samples, playground | Developers page |
 | 28 | Round trip: price the return leg too (costs differ by direction) | Plan |
 | 29 | Cost projector: weekly / monthly / yearly fuel, miles and CO₂ | Plan |
 | 30 | Copy the itinerary as text | Plan |
@@ -102,9 +104,9 @@ The app pages share a navigation rail (a drawer on phones) with the dashboard, p
 | 33 | Cheapest fuel near me (25 mi, from your location) | Plan |
 | 34 | Map style: auto (theme), streets or satellite | Map |
 | 35 | Focus mode: hide the sidebar, full-screen map (F) | Map |
-| 36 | Keyboard shortcuts with a `?` help sheet (1–5 tabs, F, M, T, S, R) | Everywhere |
+| 36 | Keyboard shortcuts with a `?` help sheet (1/2 Plan/Live, G+letter to jump to a page, F, M, T, S, R) | Everywhere |
 | 37 | Live voice announcements (refuels, low fuel, milestones, arrival) | Live |
-| 38 | Search saved trips and history | Trips |
+| 38 | Search and sort saved trips and history | Trips & history page |
 
 **Accounts.** Django's built-in users, with sessions for the website and DRF tokens for scripts (`Authorization: Token …`). Signup and login are CSRF-protected and rate limited (10/min), and passwords go through Django's validators. Every user's trips, vehicles and history are private (`/api/v1/trips/`, `/vehicles/`, `/history/`). The live activity feed exposes only city names and totals.
 

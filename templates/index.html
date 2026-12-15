@@ -11,12 +11,9 @@
 
   <aside class="sidebar glass glow-border" id="sidebar">
     <button class="sheet-handle" id="sheet-handle" type="button" aria-label="Drag or tap to resize the panel"></button>
-    <div class="tabbar" role="tablist" aria-label="Planner sections">
+    <div class="tabbar" role="tablist" aria-label="Planner mode">
       <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true" tabindex="0" data-tab="plan"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Plan</span></button>
       <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1" data-tab="live"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg><span>Live</span><i class="live-dot" id="live-dot" hidden></i></button>
-      <button type="button" role="tab" id="tab-trips" aria-controls="panel-trips" aria-selected="false" tabindex="-1" data-tab="trips"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Trips</span></button>
-      <button type="button" role="tab" id="tab-garage" aria-controls="panel-garage" aria-selected="false" tabindex="-1" data-tab="garage"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Garage</span></button>
-      <button type="button" role="tab" id="tab-account" aria-controls="panel-account" aria-selected="false" tabindex="-1" data-tab="account"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Account</span></button>
     </div>
     <div class="sidebar-scroll" id="sidebar-scroll">
       <section class="tab-panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan">
@@ -47,7 +44,7 @@
         <div class="field">
           <label class="lbl-row" for="vehicle"><span class="lbl">Vehicle</span></label>
           <select class="input" id="vehicle" aria-describedby="vehicle-hint"></select>
-          <p class="hint" id="vehicle-hint">Sets MPG and range. Add your own in the Garage tab.</p>
+          <p class="hint" id="vehicle-hint">Sets MPG and range. Add your own vehicles in <a class="link" href="/app/fleet/">Fleet</a>.</p>
         </div>
 
         <details class="adv">
@@ -94,9 +91,6 @@
       </section>
 
       <section class="tab-panel" id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden></section>
-      <section class="tab-panel" id="panel-trips" role="tabpanel" aria-labelledby="tab-trips" hidden></section>
-      <section class="tab-panel" id="panel-garage" role="tabpanel" aria-labelledby="tab-garage" hidden></section>
-      <section class="tab-panel" id="panel-account" role="tabpanel" aria-labelledby="tab-account" hidden></section>
     </div>
   </aside>
 </section>

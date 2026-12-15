@@ -16,10 +16,3 @@ scrim?.addEventListener("click", () => setOpen(false));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && rail?.classList.contains("open")) setOpen(false); });
 
 $("#signout-btn")?.addEventListener("click", () => logout());
-
-// "Live trip" link is current when the planner is showing its Live tab
-const live = rail?.querySelector("[data-live]");
-if (live && location.pathname === "/app/plan/" && new URLSearchParams(location.search).get("tab") === "live") {
-  rail.querySelector('[aria-current="page"]')?.removeAttribute("aria-current");
-  live.setAttribute("aria-current", "page");
-}

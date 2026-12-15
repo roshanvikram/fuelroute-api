@@ -919,3 +919,20 @@ body.app.focus-map .app-main { margin-left: 0; }
   body.app .planner .sidebar { top: auto; bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .pv-route { stroke-dashoffset: 0; } .pv-truck { animation: none; } }
+
+/* ---------- planner modes: Plan / Live as a two-way switch ---------- */
+.tabbar { grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 14px 0; padding: 4px; border: 1px solid var(--glass-border); border-radius: 14px; background: var(--field-bg); }
+.tabbar button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 8px; font-size: 14px; border-radius: 10px; }
+.tabbar button[aria-selected="true"] { background: var(--glass-bg-strong); box-shadow: inset 0 0 0 1px var(--glass-border-hi), 0 2px 8px rgba(76, 29, 149, 0.08); }
+.tabbar button[aria-selected="true"]::after { display: none; }
+.tabbar .live-dot { position: static; }
+
+/* ---------- rail fits shorter laptop screens ---------- */
+@media (max-height: 880px) {
+  .rail { padding-top: 12px; }
+  .rail .brand { margin-bottom: 8px; }
+  .rail-group { margin: 8px 10px 2px; }
+  .rail-nav a { padding: 7px 10px; font-size: 14px; }
+  .rail-foot { padding-top: 6px; gap: 4px; }
+  .rail-user { padding: 6px 8px; }
+}

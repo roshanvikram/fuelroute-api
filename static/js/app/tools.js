@@ -225,7 +225,7 @@ async function saveTrip(plan, params) {
     distance_miles: plan.route.distance_miles, total_fuel_cost: s.total_fuel_cost, stops: s.number_of_stops, savings: Math.max(0, s.savings_vs_naive),
   } });
   if (!ok) return toast("Couldn't save", body.error?.message || "", "error");
-  toast("Trip saved", "Find it in the Trips tab.", "success", 2500);
+  toast("Trip saved", "Find it in Trips & history.", "success", 2500);
   const btn = $("#save-trip");
   if (btn) { btn.textContent = "★ Saved"; btn.disabled = true; }
   window.dispatchEvent(new Event("fr:trips-changed"));
