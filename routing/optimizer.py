@@ -1,4 +1,4 @@
-"""Fuel-stop optimisation on a linear route. Pure Python: no Django, no I/O.
+"""Fuel-stop optimisation on a linear route. No Django imports and no I/O.
 
 Internally fuel is measured in *miles of range* (gallons x mpg) so all quantities share
 one unit; results are converted back to gallons.
@@ -19,6 +19,8 @@ import itertools
 import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
+
+import numpy as np
 
 EPS = 1e-9
 
@@ -85,22 +87,24 @@ def _start_state(
 ) -> tuple[int, float, float]:  # fmt: skip
     """Return ``(first_station_index, position_mile, fuel_miles)``; index -1 = virtual origin.
 
-    Empty tank: the trip begins at the first station on the route, which must lie within
-    ``start_window_miles`` of the origin (that short approach is assumed driven on reserve).
+    Empty tank: the vehicle drives on reserve to the cheapest station within
+    ``start_window_miles`` of the origin (ties: the nearest) and the trip is planned from there.
     """
     fuel = min(start_fuel_gallons * vehicle.mpg, vehicle.max_range_miles)
     if fuel > EPS:
         return -1, 0.0, fuel
     if total_miles <= EPS:
         return -1, 0.0, 0.0
-    if not stations or stations[0].mile > start_window_miles + EPS:
+    nearby = [k for k, s in enumerate(stations) if s.mile <= start_window_miles + EPS]
+    if not nearby:
         first = stations[0].mile if stations else total_miles
         raise InfeasiblePlanError(
             0.0,
             first,
             f"Tank starts empty and there is no fuel station within {start_window_miles:g} miles of the start.",
         )
-    return 0, stations[0].mile, 0.0
+    k = min(nearby, key=lambda n: (stations[n].rank_price, stations[n].mile))
+    return k, stations[k].mile, 0.0
 
 
 def check_feasibility(
@@ -228,3 +232,100 @@ def detour_adjusted_price(price: float, detour_miles: float, vehicle: Vehicle) -
     if not math.isfinite(detour_miles) or detour_miles <= 0:
         return price
     return price * (1.0 + 2.0 * detour_miles / vehicle.max_range_miles)
+
+
+def plan_with_stop_penalty(
+    stations: Sequence[StationOption],
+    total_miles: float,
+    vehicle: Vehicle = Vehicle(),
+    *,
+    stop_penalty: float,
+    start_fuel_gallons: float = 0.0,
+    start_window_miles: float = 10.0,
+) -> FuelPlan:
+    """Minimise ``fuel cost + stop_penalty x number_of_stops``.
+
+    The pure-cost optimum often includes tiny top-ups (e.g. 0.2 gal to reach a station
+    1 cent cheaper). A per-stop cost (driver time, parking, card fees) removes them.
+
+    1. An exact DP over (station, fuel level) with fuel discretised to whole miles chooses
+       *which* stations to stop at. Buying is vectorised with numpy: for each target
+       level ``g`` the best source level ``f < g`` comes from a running minimum of
+       ``dp[f] - f * price``, so each station costs O(range) array work.
+    2. The continuous greedy is then run on that subset for exact gallons.
+    3. The result is never worse (in penalised cost) than the plain greedy plan.
+    """
+    base = plan_fuel_stops(
+        stations, total_miles, vehicle, start_fuel_gallons=start_fuel_gallons, start_window_miles=start_window_miles
+    )
+    if stop_penalty <= 0 or len(base.purchases) <= 1:
+        return base
+    stations = [s for s in stations if s.mile <= total_miles + EPS]
+    chosen = _dp_stop_set(stations, total_miles, vehicle, stop_penalty, start_fuel_gallons, start_window_miles)
+    if chosen is None:
+        return base
+    try:
+        subset = plan_fuel_stops(
+            [stations[k] for k in chosen], total_miles, vehicle,
+            start_fuel_gallons=start_fuel_gallons, start_window_miles=start_window_miles,
+        )  # fmt: skip
+    except InfeasiblePlanError:  # pragma: no cover - DP distances are rounded up, so this cannot happen
+        return base
+
+    def objective(p: FuelPlan) -> float:
+        return p.total_cost + stop_penalty * len(p.purchases)
+
+    return subset if objective(subset) <= objective(base) + EPS else base
+
+
+def _dp_stop_set(
+    stations: list[StationOption], total_miles: float, vehicle: Vehicle, penalty: float,
+    start_fuel_gallons: float, start_window_miles: float,
+) -> list[int] | None:  # fmt: skip
+    """Indices of the stations to stop at under the penalised objective, or None if infeasible."""
+    cap = math.floor(vehicle.max_range_miles + EPS)
+    idx0, pos, fuel = _start_state(stations, total_miles, vehicle, start_fuel_gallons, start_window_miles)
+    levels = np.arange(cap + 1)
+    dp = np.full(cap + 1, np.inf)
+    dp[min(math.floor(fuel + EPS), cap)] = 0.0
+    first = max(idx0, 0)
+    route = [(k, stations[k]) for k in range(first, len(stations))]
+    sources: list[tuple[int, np.ndarray]] = []  # (station index, from-level per after-buy level)
+
+    def drive(dp: np.ndarray, miles: float) -> np.ndarray:
+        d = math.ceil(miles - 1e-7)
+        out = np.full(cap + 1, np.inf)
+        if d <= cap:
+            out[: cap + 1 - d] = dp[d:]
+        return out
+
+    if idx0 == -1:
+        dp = drive(dp, (route[0][1].mile if route else total_miles) - pos)
+    for n, (k, st) in enumerate(route):
+        per_mile = st.price / vehicle.mpg
+        h = dp - levels * per_mile
+        run_min = np.minimum.accumulate(h)
+        run_arg = np.maximum.accumulate(np.where(h == run_min, levels, 0))
+        best_prev = np.concatenate(([np.inf], run_min[:-1]))
+        best_arg = np.concatenate(([0], run_arg[:-1]))
+        bought = best_prev + levels * per_mile + penalty
+        take = bought < dp
+        from_level = np.where(take, best_arg, levels)
+        dp = np.where(take, bought, dp)
+        sources.append((k, from_level))
+        nxt = route[n + 1][1].mile if n + 1 < len(route) else total_miles
+        dp = drive(dp, nxt - st.mile)
+    if not np.isfinite(dp).any():
+        return None
+    # Backtrack: level on arrival at the destination -> after-buy level at each station.
+    level = int(np.argmin(dp))
+    chosen: list[int] = []
+    for n in range(len(route) - 1, -1, -1):
+        k, from_level = sources[n]
+        nxt = route[n + 1][1].mile if n + 1 < len(route) else total_miles
+        after = level + math.ceil(nxt - route[n][1].mile - 1e-7)
+        before = int(from_level[after])
+        if before != after:
+            chosen.append(k)
+        level = before
+    return sorted(chosen)

@@ -10,8 +10,8 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "fuelroute.settings.dev")
 application = get_wsgi_application()
 
 try:  # warm-up is best effort: an empty DB must not stop the server from booting
-    from stations.index import get_station_index
+    from stations.warmup import warm_up
 
-    get_station_index()
+    warm_up()
 except Exception:  # pragma: no cover - depends on deployment state
-    logging.getLogger(__name__).warning("Station index warm-up skipped", exc_info=True)
+    logging.getLogger(__name__).warning("Warm-up skipped", exc_info=True)

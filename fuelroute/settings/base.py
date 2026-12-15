@@ -133,6 +133,7 @@ FUEL_DEFAULTS = {
     "corridor_miles": 10.0,
     "start_fuel_fraction": 0.0,
     "include_detour": False,
+    "stop_penalty": env.float("DEFAULT_STOP_PENALTY", default=10.0),
 }
 ROUTE_SAMPLE_SPACING_MILES = env.float("ROUTE_SAMPLE_SPACING_MILES", default=0.5)
 NAIVE_REFUEL_THRESHOLD = 0.10  # naive driver refuels when the tank would drop below 10 %

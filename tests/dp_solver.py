@@ -34,9 +34,11 @@ def dp_min_cost(
     else:
         if total_miles == 0:
             return 0.0
-        if not st or st[0].mile > start_window:
+        nearby = [k for k, s in enumerate(st) if s.mile <= start_window]
+        if not nearby:
             return inf
-        pos, price, nodes = int(st[0].mile), st[0].price, st[1:]
+        k = min(nearby, key=lambda n: (st[n].price, st[n].mile))  # same start rule as the optimiser
+        pos, price, nodes = int(st[k].mile), st[k].price, st[k + 1 :]
         dp = [0.0] + [inf] * max_range
     for node in [*nodes, None]:
         if price is not None:  # buy any whole number of miles here

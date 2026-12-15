@@ -10,3 +10,4 @@ REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {"route": "10000/m
 OSRM_BASE_URL = "https://osrm.test"
 NOMINATIM_URL = "https://nominatim.test/search"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+WHITENOISE_AUTOREFRESH = True  # no collectstatic in tests

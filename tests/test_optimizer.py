@@ -12,6 +12,7 @@ from routing.optimizer import (
     detour_adjusted_price,
     plan_fuel_stops,
     plan_naive,
+    plan_with_stop_penalty,
 )
 from tests.dp_solver import dp_min_cost
 
@@ -183,3 +184,64 @@ def test_greedy_matches_dp_500_random_routes():
         mpg = r.choice([1.0, 10.0])
         feasible += _check_against_dp(positions, prices, total, rng, 0, 0, mpg)
     assert feasible >= 200  # greedy == DP on at least 200 feasible plans (infeasible ones must agree too)
+
+
+# --- stop penalty ----------------------------------------------------------------------
+
+
+def _brute_penalised(stations, total, vehicle, penalty):
+    """Exact optimum of cost + penalty x stops: try every subset of non-start stations."""
+    import itertools
+
+    first, rest = stations[0], stations[1:]
+    best = math.inf
+    for m in range(len(rest) + 1):
+        for comb in itertools.combinations(rest, m):
+            try:
+                p = plan_fuel_stops([first, *comb], total, vehicle, start_window_miles=0)
+            except InfeasiblePlanError:
+                continue
+            best = min(best, p.total_cost + penalty * len(p.purchases))
+    return best
+
+
+def test_stop_penalty_removes_tiny_top_ups():
+    # Pure optimum buys 2 gal to reach a station 1 cent cheaper 20 miles on.
+    stations = [S(0, 3.10), S(20, 3.09), S(300, 3.50)]
+    pure = plan_fuel_stops(stations, 400, V)
+    pen = plan_with_stop_penalty(stations, 400, V, stop_penalty=10)
+    assert len(pure.purchases) == 2 and len(pen.purchases) == 1
+    assert pen.total_cost >= pure.total_cost
+    assert plan_with_stop_penalty(stations, 400, V, stop_penalty=0).total_cost == pure.total_cost
+
+
+def test_stop_penalty_matches_brute_force():
+    r = random.Random(7)
+    checked = 0
+    for _ in range(250):
+        rng = r.randint(10, 40)
+        total = r.randint(rng, rng * 4)
+        positions = sorted({0, *r.sample(range(total), k=min(total, r.randint(2, 9)))})
+        stations = [S(p, r.choice([2.9, 3.0, 3.05, 3.1, 3.3, 3.5]), key=i) for i, p in enumerate(positions)]
+        vehicle = Vehicle(rng, r.choice([1.0, 10.0]))
+        penalty = r.choice([0.5, 1.0, 3.0, 10.0])
+        try:
+            plan = plan_with_stop_penalty(stations, total, vehicle, stop_penalty=penalty, start_window_miles=0)
+        except InfeasiblePlanError:
+            continue
+        got = plan.total_cost + penalty * len(plan.purchases)
+        assert got == pytest.approx(_brute_penalised(stations, total, vehicle, penalty), abs=1e-6)
+        checked += 1
+    assert checked >= 100
+
+
+def test_stop_penalty_with_start_fuel():
+    stations = [S(100, 3.0), S(101, 2.99), S(400, 3.2), S(700, 3.1)]
+    plan = plan_with_stop_penalty(stations, 900, V, stop_penalty=10, start_fuel_gallons=25)
+    assert plan.total_gallons == pytest.approx(65.0)
+    assert len(plan.purchases) <= 2
+
+
+def test_empty_start_picks_cheapest_station_in_window():
+    plan = plan_fuel_stops([S(0, 3.5), S(4, 3.1), S(200, 3.3)], 300, V)
+    assert plan.purchases[0].station.mile == 4
