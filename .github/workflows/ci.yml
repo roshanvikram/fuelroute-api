@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Django checks
+        env:
+          DJANGO_SETTINGS_MODULE: fuelroute.settings.test
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yml
+      - name: Tests
+        run: pytest --cov --cov-report=term --cov-fail-under=90
+      - name: Fixture loads
+        env:
+          DJANGO_SETTINGS_MODULE: fuelroute.settings.dev
+          DATABASE_URL: sqlite:////tmp/ci.sqlite3
+        run: |
+          python manage.py migrate --noinput
+          python manage.py loaddata stations
+          python manage.py load_stations --no-census --export /tmp/g.csv --unmatched /tmp/u.csv
