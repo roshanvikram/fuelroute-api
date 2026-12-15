@@ -165,3 +165,10 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# Public demo account (credentials intentionally shown on the sign-in page; the account is locked down).
+DEMO_EMAIL = env.str("DEMO_EMAIL", default="demo@fuelroute.app")
+DEMO_PASSWORD = env.str("DEMO_PASSWORD", default="drive-the-demo-2026")
+
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/app/"

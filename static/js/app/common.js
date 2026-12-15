@@ -32,9 +32,9 @@ function csrfToken() {
 /** Call the public API. Resolves to {ok, status, body}; body is the error envelope on failure. */
 export async function api(path, { method = "GET", data, signal } = {}) {
   const init = { method, signal, headers: { Accept: "application/json" }, credentials: "same-origin" };
+  if (method !== "GET" && method !== "HEAD") init.headers["X-CSRFToken"] = csrfToken();
   if (data !== undefined) {
     init.headers["Content-Type"] = "application/json";
-    init.headers["X-CSRFToken"] = csrfToken();
     init.body = JSON.stringify(data);
   }
   try {
@@ -89,9 +89,17 @@ function initPalette() {
   const list = $("#palette-list");
   if (!root) return;
   const items = [
-    ...PRESETS.map(([s, f]) => ({ group: "Route", label: `${s} → ${f}`, href: `/?start=${encodeURIComponent(s)}&finish=${encodeURIComponent(f)}#planner` })),
-    { group: "Page", label: "Route planner", href: "/#planner" },
-    { group: "Page", label: "Station explorer", href: "/stations/" },
+    ...PRESETS.map(([s, f]) => ({ group: "Route", label: `${s} → ${f}`, href: `/app/plan/?start=${encodeURIComponent(s)}&finish=${encodeURIComponent(f)}` })),
+    { group: "Page", label: "Dashboard", href: "/app/" },
+    { group: "Page", label: "Route planner", href: "/app/plan/" },
+    { group: "Page", label: "Live trip", href: "/app/plan/?tab=live" },
+    { group: "Page", label: "Trips & history", href: "/app/trips/" },
+    { group: "Page", label: "Station explorer", href: "/app/stations/" },
+    { group: "Page", label: "Price insights", href: "/app/insights/" },
+    { group: "Page", label: "Fleet", href: "/app/fleet/" },
+    { group: "Page", label: "Calculators", href: "/app/tools/" },
+    { group: "Page", label: "Developers", href: "/app/developers/" },
+    { group: "Page", label: "Settings", href: "/app/settings/" },
     { group: "Page", label: "About the algorithm", href: "/about/" },
     { group: "Page", label: "API docs (Swagger)", href: "/api/docs/" },
     { group: "Action", label: "Toggle light / dark theme", run: () => $("#theme-btn").click() },
@@ -111,7 +119,7 @@ function initPalette() {
     if (!it) return;
     close();
     if (it.run) it.run();
-    else if (location.pathname === "/" && it.href.startsWith("/?")) {
+    else if (location.pathname === "/app/plan/" && it.href.startsWith("/app/plan/?start")) {
       history.pushState(null, "", it.href);
       window.dispatchEvent(new Event("fr:route-from-url"));
     } else location.href = it.href;

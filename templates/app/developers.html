@@ -1,0 +1,24 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Developers · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Integrate</div><h1>Developers</h1><p class="muted">Call the planner from your own code.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <div class="dash-grid">
+    <section class="glass box" aria-labelledby="tk-h"><h2 id="tk-h">API token</h2><div id="token-box"></div></section>
+    <section class="glass box" aria-labelledby="ep-h"><h2 id="ep-h">Endpoints <a class="link small" href="/api/docs/">OpenAPI docs →</a></h2><table class="data compact" id="endpoints"></table></section>
+    <section class="glass box span-2" aria-labelledby="sn-h"><h2 id="sn-h">Code samples</h2>
+      <div class="seg" role="radiogroup" aria-label="Language" id="lang"><input type="radio" name="lang" id="l-curl" value="curl" checked><label for="l-curl">curl</label><input type="radio" name="lang" id="l-py" value="python"><label for="l-py">Python</label><input type="radio" name="lang" id="l-js" value="js"><label for="l-js">JavaScript</label></div>
+      <div class="code"><div class="code-top"><span id="snip-lang">curl</span><button type="button" class="link" id="snip-copy">Copy</button></div><pre id="snippet"></pre></div>
+    </section>
+    <section class="glass box span-2" aria-labelledby="pg-h"><h2 id="pg-h">Playground <small>runs a real request</small></h2>
+      <form id="pg-form" class="qp"><input class="input" id="pg-start" value="Austin, TX" aria-label="Start"><input class="input" id="pg-finish" value="Dallas, TX" aria-label="Finish"><select class="input" id="pg-method" aria-label="Method"><option>GET</option><option>POST</option></select><button class="btn btn-primary" type="submit">Send</button></form>
+      <div class="pg-meta" id="pg-meta"></div><pre class="json" id="pg-out">Press Send to call /api/v1/route/.</pre>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/developers.js' %}"></script>{% endblock %}

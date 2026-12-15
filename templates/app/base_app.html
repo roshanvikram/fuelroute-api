@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block body_class %}app {% block app_class %}{% endblock %}{% endblock %}
+{% block header %}{% endblock %}
+{% block shell %}
+<button class="rail-open icon-btn glass" id="rail-open" type="button" aria-label="Open navigation" aria-controls="rail" aria-expanded="false">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
+<div class="rail-scrim" id="rail-scrim" hidden></div>
+<aside class="rail glass" id="rail" aria-label="App navigation">
+  <a class="brand" href="{% url 'app-dashboard' %}" aria-label="FuelRoute dashboard">
+    <span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a0f00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M4 20h12M7 8h6v4H7zM15 10h2a1.5 1.5 0 0 1 1.5 1.5V16a1.25 1.25 0 0 0 2.5 0V9l-2.5-2.5"/></svg></span>
+    <span class="brand-name">FuelRoute</span>
+  </a>
+  {% if is_demo %}<div class="demo-badge" title="You're exploring the shared demo account">Demo account</div>{% endif %}
+  <nav class="rail-nav">
+    <div class="rail-group">Workspace</div>
+    <a href="{% url 'app-dashboard' %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a>
+    <a href="{% url 'app-plan' %}" {% if page == 'planner' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span>Route planner</span></a>
+    <a href="{% url 'app-plan' %}?tab=live" data-live><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg><span>Live trip</span><i class="rail-live">LIVE</i></a>
+    <a href="{% url 'app-trips' %}" {% if page == 'trips' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>Trips &amp; history</span></a>
+    <div class="rail-group">Data</div>
+    <a href="{% url 'app-stations' %}" {% if page == 'stations' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z"/></svg><span>Station explorer</span></a>
+    <a href="{% url 'app-insights' %}" {% if page == 'insights' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Price insights</span></a>
+    <div class="rail-group">Operations</div>
+    <a href="{% url 'app-fleet' %}" {% if page == 'fleet' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Fleet</span></a>
+    <a href="{% url 'app-tools' %}" {% if page == 'tools' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg><span>Calculators</span></a>
+    <a href="{% url 'app-developers' %}" {% if page == 'developers' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg><span>Developers</span></a>
+    <a href="{% url 'app-settings' %}" {% if page == 'settings' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></a>
+    <a href="{% url 'about' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span>How it works</span></a>
+  </nav>
+  <div class="rail-foot">
+    <div class="rail-tools">
+      <button class="icon-btn" id="palette-btn" type="button" aria-label="Open command palette" title="Command palette (⌘K)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle light and dark theme" title="Theme (T)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="icon-btn" id="signout-btn" type="button" aria-label="Sign out" title="Sign out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+    </div>
+    <a class="rail-user" id="account-btn" href="{% url 'app-settings' %}" aria-label="Account settings">
+      <span class="avatar" aria-hidden="true">{{ user_initial }}</span>
+      <span class="rail-user-txt"><b>{{ user_name }}</b><small>{{ request.user.email }}</small></span>
+    </a>
+  </div>
+</aside>
+<main id="main" class="app-main">{% block content %}{% endblock %}</main>
+{% endblock %}
+{% block scripts %}
+  <script type="module" src="{% static 'js/app/shell.js' %}"></script>
+  {% block page_scripts %}{% endblock %}
+{% endblock %}

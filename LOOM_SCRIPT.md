@@ -71,7 +71,7 @@
 ### 4:15 – Tests & benchmark (30 s)
 
 * Run `make test`:
-  * 137 tests, ~99% coverage, no network
+  * 166 tests, ~99% coverage, no network
   * greedy = exact DP on 800 random routes
   * stop-penalty plan = brute force
   * the API asserts `routing_api_calls == 1`, then `0` on the cache hit

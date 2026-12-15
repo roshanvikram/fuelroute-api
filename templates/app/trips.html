@@ -1,0 +1,20 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Trips & history · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Workspace</div><h1>Trips & history</h1><p class="muted">Every route you saved or planned. Search, sort, export, re-plan.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <section class="summary-row" id="trip-summary"></section>
+  <div class="toolbar glass">
+    <div class="seg" role="radiogroup" aria-label="Show"><input type="radio" name="kind" id="k-saved" value="saved" checked><label for="k-saved">Saved</label><input type="radio" name="kind" id="k-history" value="history"><label for="k-history">History</label></div>
+    <label class="sr-only" for="t-search">Search</label><input class="input" type="search" id="t-search" placeholder="Search by city…">
+    <label class="sr-only" for="t-sort">Sort</label><select class="input" id="t-sort"><option value="date">Newest first</option><option value="cost">Most expensive</option><option value="miles">Longest</option><option value="savings">Biggest savings</option></select>
+    <button class="btn btn-sm" type="button" id="t-csv">Export CSV</button>
+  </div>
+  <div class="glass table-wrap"><table class="data" id="t-table"><thead><tr><th scope="col">Route</th><th scope="col" class="num">Miles</th><th scope="col" class="num">Stops</th><th scope="col" class="num">Fuel</th><th scope="col" class="num">Saved</th><th scope="col">When</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table></div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/trips.js' %}"></script>{% endblock %}

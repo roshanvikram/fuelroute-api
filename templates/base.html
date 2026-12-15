@@ -29,22 +29,24 @@
     <svg class="bg-grain"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>
   </div>
 
+  {% block header %}
   <header class="nav glass" role="banner">
     <a class="brand" href="{% url 'home' %}" aria-label="FuelRoute home">
       <span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a0f00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M4 20h12M7 8h6v4H7zM15 10h2a1.5 1.5 0 0 1 1.5 1.5V16a1.25 1.25 0 0 0 2.5 0V9l-2.5-2.5"/></svg></span>
       <span class="brand-name">FuelRoute</span>
     </a>
     <nav class="nav-links" aria-label="Main">
-      <a href="{% url 'home' %}#planner" {% if page == 'planner' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span class="label">Planner</span></a>
-      <a href="{% url 'stations-page' %}" {% if page == 'stations' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z"/></svg><span class="label">Stations</span></a>
-      <a href="{% url 'about' %}" {% if page == 'about' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span class="label">About</span></a>
+      <a href="/#features"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg><span class="label">Features</span></a>
+      <a href="{% url 'about' %}" {% if page == 'about' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span class="label">How it works</span></a>
+      <a href="/api/docs/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span class="label">API</span></a>
     </nav>
     <button class="icon-btn" id="palette-btn" type="button" aria-label="Open command palette"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><kbd class="kbd-hint">⌘K</kbd></button>
     <button class="icon-btn account-btn" id="account-btn" type="button" aria-label="Sign in"><span class="label">Sign in</span></button>
     <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle light and dark theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </header>
+  {% endblock %}
 
-  <main id="main">{% block content %}{% endblock %}</main>
+  {% block shell %}<main id="main">{% block content %}{% endblock %}</main>{% endblock %}
 
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 

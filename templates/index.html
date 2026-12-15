@@ -1,27 +1,10 @@
-{% extends "base.html" %}
+{% extends "app/base_app.html" %}
 {% load static %}
 {% block title %}FuelRoute: plan the cheapest fuel route across the USA{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 {% endblock %}
 {% block content %}
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-inner">
-    <div class="eyebrow" data-reveal>Fuel-stop optimizer · 500-mile range · 10 mpg</div>
-    <h1 id="hero-title">Plan the cheapest fuel route across the USA</h1>
-    <p class="lead" data-reveal>Pick a start and a finish. We fetch the route in one call, scan 6,600+ truck stops along it and return the provably cheapest set of fuel stops, in milliseconds.</p>
-    <div class="hero-cta" data-reveal>
-      <a class="btn btn-primary" href="#planner" data-magnetic>Plan a route</a>
-      <a class="btn" href="/?start=New+York%2C+NY&amp;finish=Los+Angeles%2C+CA#planner" id="hero-demo">Try New York → Los Angeles</a>
-    </div>
-    <div class="stat-chips" aria-label="Dataset statistics">
-      <div class="stat-chip glass lift spot" data-reveal><b class="grad-text" id="stat-stations">6,620</b><span>stations indexed</span></div>
-      <div class="stat-chip glass lift spot" data-reveal><b class="grad-cyan" id="stat-states">48</b><span>states covered</span></div>
-      <div class="stat-chip glass lift spot" data-reveal><b class="grad-text" id="stat-avg">$3.46</b><span>average diesel price</span></div>
-    </div>
-    <a href="#planner" class="scroll-cue" aria-label="Scroll to the planner"></a>
-  </div>
-</section>
 
 <section class="planner" id="planner" aria-label="Route planner">
   <div class="planner-map map-shell map-fade" id="map" role="region" aria-label="Route map"></div>
@@ -118,7 +101,7 @@
   </aside>
 </section>
 {% endblock %}
-{% block scripts %}
+{% block page_scripts %}
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="{% static 'js/app/planner.js' %}"></script>
   <script type="module" src="{% static 'js/app/tools.js' %}"></script>

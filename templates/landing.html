@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}FuelRoute: the cheapest fuel stops on every US route{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block content %}
+<section class="hero land-hero" aria-labelledby="hero-title">
+  <div class="land-grid">
+    <div class="land-copy">
+      <div class="eyebrow" data-reveal>Fuel-stop optimizer for trucks, vans and RVs</div>
+      <h1 id="hero-title">Stop paying<br><span class="grad-text">the wrong price</span><br>for diesel.</h1>
+      <p class="lead" data-reveal>FuelRoute plans the provably cheapest fuel stops on any US route in milliseconds. It searches 6,600+ truck stops, respects your tank range and drives the trip live so you see every gallon before you buy it.</p>
+      <div class="hero-cta" data-reveal>
+        <button class="btn btn-primary btn-lg" type="button" id="land-demo" data-magnetic>⚡ Try the live demo</button>
+        <a class="btn btn-lg" href="{% url 'signup-page' %}">Create free account</a>
+      </div>
+      <p class="hint" data-reveal>No sign-up needed for the demo. <a class="link" href="{% url 'login-page' %}#demo">See the demo login</a></p>
+      <div class="stat-chips land-stats" aria-label="Dataset statistics">
+        <div class="stat-chip glass" data-reveal><b class="grad-text" id="stat-stations">6,620</b><span>truck stops indexed</span></div>
+        <div class="stat-chip glass" data-reveal><b class="grad-cyan" id="stat-states">48</b><span>states covered</span></div>
+        <div class="stat-chip glass" data-reveal><b class="grad-text" id="stat-spread">$1.66</b><span>state-to-state price gap / gal</span></div>
+      </div>
+    </div>
+
+    <div class="preview glass glow-border" data-reveal aria-label="Product preview">
+      <div class="pv-top"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="pv-url">fuelroute.app/app/plan</span></div>
+      <div class="pv-body">
+        <svg class="pv-map" viewBox="0 0 400 240" aria-hidden="true">
+          <defs><linearGradient id="pvg" x1="0" x2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+          <path class="pv-land" d="M20 60 Q60 20 140 30 T300 40 Q370 50 385 110 T350 200 Q300 225 220 210 T80 205 Q30 190 22 140 Z"/>
+          <path class="pv-route" d="M70 70 C120 80 150 120 190 130 S260 150 300 190"/>
+          <g class="pv-stops"><circle cx="70" cy="70" r="7" class="s0"/><circle cx="150" cy="108" r="9" class="s1"/><circle cx="232" cy="143" r="9" class="s2"/><circle cx="300" cy="190" r="7" class="s3"/></g>
+          <g class="pv-truck"><circle r="11"/><path d="M-5 -3h6v6h-6zM1 -1h3l2 2v2h-5" /></g>
+        </svg>
+        <div class="pv-cards">
+          <div class="pv-card pv-hero"><small>Total fuel</small><b>$393.32</b><span class="save">saves $42.12</span></div>
+          <div class="pv-card"><small>Stops</small><b>4</b></div>
+          <div class="pv-card"><small>Distance</small><b>1,344 mi</b></div>
+        </div>
+      </div>
+      <div class="pv-foot"><span class="pill live-pill">● Live</span> Chicago, IL → Miami, FL · refueled at stop 2, Alsip IL</div>
+    </div>
+  </div>
+</section>
+
+<section class="strip" aria-label="Built with">
+  <span>Built on</span><b>Django 6</b><b>OSRM routing</b><b>OpenStreetMap</b><b>Leaflet</b><b>KD-tree search</b><b>Server-Sent Events</b>
+</section>
+
+<section class="land-sec" id="features" aria-labelledby="f-title">
+  <div class="sec-head"><div class="eyebrow">Features</div><h2 id="f-title">Everything between the pump and the finish line</h2></div>
+  <div class="feat-grid">
+    <article class="feat glass lift spot" data-reveal><span class="fi amber">⛽</span><h3>Optimal fuel stops</h3><p>The greedy refuelling algorithm is provably cheapest for your range. A dynamic program weighs the time cost of each extra stop.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi pink">●</span><h3>Live trip mode</h3><p>The server streams the drive in real time: fuel gauge, money spent, next stop, ETA and voice call-outs.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi violet">▦</span><h3>Dashboard</h3><p>Trips planned, miles, fuel spend and savings at a glance, with a getting-started checklist.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi cyan">🚚</span><h3>Fleet compare</h3><p>Price one route for every vehicle you run and see which truck is cheapest to send.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi amber">📊</span><h3>Price insights</h3><p>Average diesel by state, the price distribution and the cheapest stops in the country.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi violet">🧮</span><h3>Calculators</h3><p>Trip cost, detour break-even, tank range and MPG ↔ L/100 km in one place.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi pink">★</span><h3>Trips and history</h3><p>Save, pin, search, sort and export every route you have planned.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi cyan">⇄</span><h3>Exports</h3><p>GPX for GPS units, CSV for spreadsheets, a printable trip sheet and share links.</p></article>
+    <article class="feat glass lift spot" data-reveal><span class="fi amber">{}</span><h3>Developer API</h3><p>The same planner as a REST API with OpenAPI docs, tokens and a built-in playground.</p></article>
+  </div>
+</section>
+
+<section class="land-sec" id="how" aria-labelledby="h-title">
+  <div class="sec-head"><div class="eyebrow">How it works</div><h2 id="h-title">From two city names to a fuel plan in ~20 ms</h2></div>
+  <ol class="steps">
+    <li class="glass" data-reveal><b>1</b><h3>Type two places</h3><p>“City, ST” or coordinates. Resolved offline against 190k US places.</p></li>
+    <li class="glass" data-reveal><b>2</b><h3>One routing call</h3><p>OSRM returns the road route, cached for 24 hours.</p></li>
+    <li class="glass" data-reveal><b>3</b><h3>Scan the corridor</h3><p>A KD-tree finds every truck stop within 10 miles of the road.</p></li>
+    <li class="glass" data-reveal><b>4</b><h3>Optimize</h3><p>Buy just enough at cheap stations, fill up before expensive stretches.</p></li>
+  </ol>
+</section>
+
+<section class="land-sec" id="savings" aria-labelledby="s-title">
+  <div class="sec-head"><div class="eyebrow">Savings estimate</div><h2 id="s-title">What would cheaper stops be worth to you?</h2></div>
+  <div class="calc glass glow-border" data-reveal>
+    <div class="calc-in">
+      <label for="c-miles">Miles per week <output id="c-miles-out">2,500</output></label>
+      <input type="range" id="c-miles" min="200" max="8000" step="100" value="2500">
+      <label for="c-mpg">Fuel economy <output id="c-mpg-out">7 mpg</output></label>
+      <input type="range" id="c-mpg" min="4" max="25" step="0.5" value="7">
+      <label for="c-trucks">Vehicles <output id="c-trucks-out">1</output></label>
+      <input type="range" id="c-trucks" min="1" max="50" step="1" value="1">
+    </div>
+    <div class="calc-out">
+      <small>Estimated yearly savings</small>
+      <b id="c-save" class="grad-text">$—</b>
+      <p class="hint" id="c-note">Buying at the cheapest quarter of stations instead of the national average, from today's price data.</p>
+    </div>
+  </div>
+</section>
+
+<section class="land-sec" id="live" aria-labelledby="l-title">
+  <div class="sec-head"><div class="eyebrow">Happening now</div><h2 id="l-title">Routes people are planning right now</h2></div>
+  <div class="land-feed glass" id="land-feed"><p class="muted">Loading live activity…</p></div>
+</section>
+
+<section class="land-sec" id="developers" aria-labelledby="d-title">
+  <div class="dev-grid">
+    <div>
+      <div class="eyebrow">For developers</div>
+      <h2 id="d-title">One request. The whole plan.</h2>
+      <p class="muted">Route, fuel stops, gallons, cost and a GeoJSON line from a single REST call. Create a token in the app, or call the public endpoint straight away.</p>
+      <a class="btn" href="/api/docs/">Open the API docs</a>
+    </div>
+    <div class="code glass">
+      <div class="code-top"><span>curl</span><button type="button" class="link" id="copy-curl">Copy</button></div>
+      <pre id="curl">curl "{{ request.scheme }}://{{ request.get_host }}/api/v1/route/?start=Chicago,IL&amp;finish=Miami,FL"</pre>
+      <pre class="muted">{ "summary": { "total_fuel_cost": 393.32, "number_of_stops": 4, … },
+  "fuel_stops": [ { "name": "…", "price_per_gallon": 3.219, … } ] }</pre>
+    </div>
+  </div>
+</section>
+
+<section class="land-sec" id="faq" aria-labelledby="q-title">
+  <div class="sec-head"><div class="eyebrow">FAQ</div><h2 id="q-title">Questions</h2></div>
+  <div class="faq">
+    <details class="glass"><summary>Is the plan really optimal?</summary><p>Yes. For a fixed set of stations along the route, the greedy “fill only as much as you need to reach the next cheaper station” rule is provably minimum-cost. The test suite checks it against an exact dynamic program.</p></details>
+    <details class="glass"><summary>Where do the prices come from?</summary><p>From a supplied list of 8,151 US truck-stop prices, of which 6,620 are geocoded. The FuelRoute API ignores live price feeds on purpose, so results are reproducible.</p></details>
+    <details class="glass"><summary>Can I use my own vehicle?</summary><p>Yes. Add vehicles to your Fleet with their MPG and range. The planner and the fleet comparison use them.</p></details>
+    <details class="glass"><summary>What does the demo account let me do?</summary><p>Everything except changing its password, deleting it or creating API tokens. It is shared, so create your own free account for private trips.</p></details>
+  </div>
+</section>
+
+<section class="land-cta glass glow-border" data-reveal>
+  <h2>Plan your next route in under a minute.</h2>
+  <div class="hero-cta"><button class="btn btn-primary btn-lg" type="button" id="land-demo-2">⚡ Try the live demo</button><a class="btn btn-lg" href="{% url 'signup-page' %}">Create free account</a></div>
+</section>
+
+<footer class="footer land-foot">
+  <span>© FuelRoute</span><a href="{% url 'about' %}">How it works</a><a href="/api/docs/">API</a><a href="{% url 'login-page' %}">Sign in</a>
+</footer>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/app/landing.js' %}"></script>{% endblock %}

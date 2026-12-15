@@ -38,7 +38,30 @@ To rebuild stations from the raw CSV instead of the fixture (offline, ~3 s): `py
 
 ## Website
 
-A single-page-feel site on top of the public API, served by Django (one repo, one deploy). Light theme by default; the moon button switches to dark, and the choice is remembered.
+A product website on top of the public API, served by Django (one repo, one deploy). Light theme by default; the moon button switches to dark, and the choice is remembered.
+
+### Site map
+
+| URL | Who | What |
+|---|---|---|
+| `/` | everyone | Landing page: hero with an animated product preview, live dataset numbers, 9 feature cards, how it works, an interactive savings estimate, the live "happening now" feed, an API snippet, FAQ |
+| `/login/`, `/signup/` | everyone | Sign-in / sign-up with the **demo account** (credentials shown, plus a one-click demo button), password show/hide and a strength meter |
+| `/about/` | everyone | How the algorithm works |
+| `/app/` | signed in | **Dashboard**: KPIs, quick plan, getting-started checklist, fuel cost per plan chart, recent and pinned routes, diesel market snapshot, live feed |
+| `/app/plan/` | signed in | **Route planner** with the Plan · Live · Trips · Garage · Account tabs (the 38 features below) |
+| `/app/trips/` | signed in | **Trips & history**: saved vs. history, search, sort, pin, delete, totals, CSV export |
+| `/app/stations/` | signed in | **Station explorer** map |
+| `/app/insights/` | signed in | **Price insights**: price by state (chart or table, filterable), price histogram, compare two states, the 12 cheapest stops |
+| `/app/fleet/` | signed in | **Fleet**: vehicles, annual fuel budget per vehicle, compare every vehicle on one route |
+| `/app/tools/` | signed in | **Calculators**: trip cost, detour break-even, tank range, mpg ↔ L/100 km, idling cost, cost per load |
+| `/app/developers/` | signed in | **Developers**: API token, endpoint list, curl / Python / JS samples, a live request playground |
+| `/app/settings/` | signed in | **Settings**: name, password change, preferences, download my data (JSON), delete account |
+
+The app pages share a navigation rail (a drawer on phones) with the dashboard, planner, live trip, trips, stations, insights, fleet, calculators, developers and settings, plus the command palette, theme toggle and sign out. Unauthenticated visits to `/app/…` redirect to `/login/?next=…`. Old share links (`/?start=…&finish=…`) redirect into the planner.
+
+**Demo account.** `demo@fuelroute.app` / `drive-the-demo-2026` (override with `DEMO_EMAIL` / `DEMO_PASSWORD`). The credentials are public on purpose. The account is created on first use and re-seeded with 3 vehicles and 4 saved trips. It is locked down: it can't be renamed, change its password, create API tokens or be deleted. It is shared, so anyone using it sees the same trips.
+
+**The API stays public.** The assessment's `/api/v1/route/` (and the other read endpoints) work without signing in. Only the website's app pages need a login.
 
 ### 38 features (Plan · Live · Trips · Garage · Account · Map)
 
@@ -87,15 +110,15 @@ A single-page-feel site on top of the public API, served by Django (one repo, on
 
 **Live trip mode.** `GET /api/v1/live/trip/?start=…&finish=…&speed=25&from_mile=0` returns `text/event-stream` events: `start`, a `tick` every 0.5 s (position, fuel, spent, next stop, ETA), `refuel` at each stop, and `arrive`. The replay is derived from the plan, so it adds no routing call (the route is cached). A replay never streams longer than 10 minutes, and gunicorn runs threaded workers so streams don't block other requests.
 
-### Pages and design
+### Planner and design
 
-* **Planner (`/`).** Hero with live dataset stats, then a full-screen map with a floating glass panel:
+* **Planner (`/app/plan/`).** A full-screen map with a floating glass panel:
   * **Inputs:** From/To with instant autocomplete (`/api/v1/places/`), a swap button, advanced options (mpg, range, corridor, cost per stop, start tank, detour pricing) and example chips.
   * **While planning:** a skeleton loader with the planning stages.
   * **Map:** the route draws itself, then a truck drives it and pauses at each stop. Pins are colored by price, with a "Best price" badge.
   * **Results:** cost cards that count up, a stops timeline (click to fly to a stop), a fuel-level sawtooth chart, a performance badge (compute ms, cache hit, routing calls) and friendly error states. An infeasible route draws the fuel gap on the map.
   * **Sharing:** every plan has a shareable URL (Copy link) and a Download JSON button.
-* **Station explorer (`/stations/`).** All 6,620 stations in price-colored clusters, a state filter and a max-price slider, and a top-20 cheapest table (click a row to zoom).
+* **Station explorer (`/app/stations/`).** All 6,620 stations in price-colored clusters, a state filter and a max-price slider, and a top-20 cheapest table (click a row to zoom).
 * **About (`/about/`).** The pipeline, the optimality argument and the assumptions.
 * **Design.** A dark "mission control" glass theme:
   * an animated mesh-gradient background with a highway-network canvas built from 400 real station positions (30 fps, paused when the tab is hidden), a grain overlay and pointer parallax;
@@ -205,7 +228,7 @@ api/              views, serializers (validation + OpenAPI), exceptions (error e
 templates/        base.html, index.html (planner), stations.html, about.html, route_map.html (printable map)
 static/           css/app.css (design system), js/app/ (page logic), js/fx/ (visual effects), img/
 accounts/         users' vehicles, saved trips, plan log; auth/token/garage/trips/history/activity views
-tests/            137 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
+tests/            166 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
 scripts/          benchmark.py
 ```
 
@@ -265,6 +288,8 @@ It is verified against brute force over all stop subsets. NY→LA becomes **8 st
 
 ## Assumptions
 
+* **Website login gate.** The product pages (`/app/…`) need a session, as asked; the landing page, sign-in, About and the whole REST API stay public, so the assessment endpoint is still callable without an account.
+* **Demo account.** I read "a demo mail and text" as a demo email and password that anyone can use. They're shown on the sign-in page, and the account is locked down (see above) so a visitor can't take it over.
 * **Empty start (default).** The vehicle starts empty and drives on reserve to the **cheapest station within `corridor_miles` of the start**, then pays for everything from there. With `start_fuel_fraction > 0` it starts with that fraction of a tank and only pays for fuel bought en route.
 * **Total cost** = Σ gallons purchased × pump price. The plan arrives with an empty tank (`fuel_at_destination_gallons`). `total_gallons` ≈ `distance / mpg`, minus the short approach to the first station when starting empty.
 * **Pricing.** Prices are the CSV's retail prices, treated as current. For duplicate OPIS IDs the lowest listed price is used.
@@ -304,7 +329,7 @@ It is verified against brute force over all stop subsets. NY→LA becomes **8 st
 ## Tests
 
 ```bash
-make test        # ruff + 137 tests, ~99% coverage, no network (HTTP mocked with `responses`)
+make test        # ruff + 166 tests, ~99% coverage, no network (HTTP mocked with `responses`)
 ```
 
 * **Optimiser:** hand-built scenarios (cheaper station ahead, equal prices, destination in range, infeasible gaps, start full vs empty, detour pricing). Greedy = DP on 300 Hypothesis cases + 500 seeded routes. Stop-penalty plan = brute force on 250 random cases.
@@ -317,6 +342,8 @@ make test        # ruff + 137 tests, ~99% coverage, no network (HTTP mocked with
   * map HTML, station filters, places autocomplete, stats, health, OpenAPI schema
   * website pages render with Open Graph tags and no inline scripts
   * accounts: signup/login/logout, login CSRF, password rules, token rotate/revoke, per-user isolation, history logging
+  * website: public pages, the login gate on all 9 app pages, no open redirect after login, the demo account (seeding, published credentials, lock-down) and a **100× demo sign-in → dashboard → sign-out loop**
+  * profile rename, password change (session kept), account deletion, price insights
   * live replay: event order, monotonic miles, fuel within the tank, spent equals the plan total, resume, error envelopes
 * **CI:** `.github/workflows/ci.yml` runs ruff, `manage.py check`, the migrations check, schema validation, pytest with `--cov-fail-under=90`, and a fixture load + idempotent reload.
 

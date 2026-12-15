@@ -160,6 +160,7 @@ function renderTools(plan, params) {
 
 // ---------------------------------------------------------------- strategies
 async function compareStrategies(params) {
+  try { localStorage.setItem("fr-compared", "1"); } catch (e) { /* ignore */ }
   const box = $("#strategies");
   box.innerHTML = `<div class="sk" style="height:120px"></div>`;
   const penalties = [0, 10, 25, 50];

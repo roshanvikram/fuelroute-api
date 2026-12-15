@@ -13,7 +13,9 @@ urlpatterns = [
     path("auth/signup/", account_views.SignupView.as_view(), name="signup"),
     path("auth/login/", account_views.LoginView.as_view(), name="login"),
     path("auth/logout/", account_views.LogoutView.as_view(), name="logout"),
+    path("auth/demo/", account_views.DemoLoginView.as_view(), name="demo-login"),
     path("auth/me/", account_views.MeView.as_view(), name="me"),
+    path("auth/password/", account_views.PasswordView.as_view(), name="password"),
     path("auth/token/", account_views.TokenView.as_view(), name="token"),
     path("history/", account_views.HistoryView.as_view(), name="history"),
     path("live/activity/", account_views.ActivityView.as_view(), name="activity"),
@@ -25,5 +27,6 @@ urlpatterns = [
     path("stations/points/", views.StationPointsView.as_view(), name="station-points"),
     path("places/", views.PlacesView.as_view(), name="places"),
     path("stats/", views.StatsView.as_view(), name="stats"),
+    path("insights/", views.InsightsView.as_view(), name="insights"),
     path("health/", views.HealthView.as_view(), name="health"),
 ]

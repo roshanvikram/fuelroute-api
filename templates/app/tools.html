@@ -1,0 +1,13 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Calculators · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Operations</div><h1>Calculators</h1><p class="muted">Quick answers for drivers and dispatchers. Everything runs in your browser.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <div class="calc-grid" id="calcs"></div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/calculators.js' %}"></script>{% endblock %}

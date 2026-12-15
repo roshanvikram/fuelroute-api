@@ -1,0 +1,27 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Fleet · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Operations</div><h1>Fleet</h1><p class="muted">Your vehicles, and which one is cheapest to send on a route.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <div class="dash-grid">
+    <section class="glass box" aria-labelledby="vh-h"><h2 id="vh-h">Vehicles <small id="v-count"></small></h2><ol class="mini-list" id="v-list"></ol>
+      <form id="v-form" class="v-form"><input class="input" id="v-name" placeholder="Name, e.g. Truck 7" required maxlength="60" aria-label="Vehicle name"><input class="input" id="v-mpg" type="number" step="0.1" min="1" max="150" placeholder="MPG" required aria-label="Miles per gallon"><input class="input" id="v-range" type="number" step="10" min="50" max="3000" placeholder="Range mi" required aria-label="Range in miles"><button class="btn btn-sm btn-accent" type="submit">Add</button></form>
+      <p class="hint">Range is how far a full tank goes. Tank size = range ÷ MPG.</p>
+    </section>
+    <section class="glass box" aria-labelledby="fa-h"><h2 id="fa-h">Annual fuel budget <small>per vehicle</small></h2>
+      <label class="lbl-row" for="fa-miles"><span class="lbl">Miles per year: <output id="fa-miles-out">100,000</output></span></label>
+      <input type="range" id="fa-miles" min="5000" max="200000" step="5000" value="100000" class="range">
+      <div id="fa-out"></div>
+    </section>
+    <section class="glass box span-2" aria-labelledby="fc-h"><h2 id="fc-h">Compare the fleet on a route</h2>
+      <form id="fc-form" class="qp"><input class="input" id="fc-start" placeholder="From" required aria-label="From"><input class="input" id="fc-finish" placeholder="To" required aria-label="To"><button class="btn btn-primary" type="submit">Compare vehicles</button></form>
+      <div id="fc-out"><p class="hint">Plans the route once per vehicle (each its own optimal stops) and ranks them by fuel cost.</p></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/fleet.js' %}"></script>{% endblock %}

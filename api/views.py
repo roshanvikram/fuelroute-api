@@ -14,7 +14,7 @@ from django.db.models import Avg, Count, Max, Min
 from django.http import StreamingHttpResponse
 from django.urls import reverse
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import generics, serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.renderers import BaseRenderer, JSONRenderer, TemplateHTMLRenderer
@@ -245,6 +245,78 @@ class StatsView(APIView):
                 "max_price": round(float(agg["hi"] or 0), 3),
             }
             cache.set("stats:v1", data, 3600)
+        return Response(data)
+
+
+class InsightsView(APIView):
+    """Price landscape of the dataset: per-state averages, a price histogram and the cheapest stops."""
+
+    @extend_schema(
+        summary="Diesel price insights by state",
+        responses={
+            200: inline_serializer(
+                "Insights",
+                {
+                    "national": serializers.DictField(),
+                    "states": serializers.ListField(child=serializers.DictField()),
+                    "histogram": serializers.ListField(child=serializers.DictField()),
+                    "cheapest": serializers.ListField(child=serializers.DictField()),
+                },
+            )
+        },
+        tags=["stations"],
+    )
+    def get(self, request: Request) -> Response:
+        data = cache.get("insights:v1")
+        if data is None:
+            qs = FuelStation.objects.filter(lat__isnull=False)
+            states = [
+                {
+                    "state": r["state"],
+                    "stations": r["n"],
+                    "avg": round(float(r["avg"]), 3),
+                    "min": round(float(r["lo"]), 3),
+                    "max": round(float(r["hi"]), 3),
+                }
+                for r in qs.values("state").annotate(n=Count("id"), avg=Avg("price"), lo=Min("price"), hi=Max("price"))
+            ]
+            states.sort(key=lambda r: r["avg"])
+            prices = np.array([float(p) for p in qs.values_list("price", flat=True)])
+            hist = []
+            if prices.size:
+                lo, hi = np.floor(np.percentile(prices, 1) * 4) / 4, np.ceil(np.percentile(prices, 99) * 4) / 4
+                edges = np.arange(lo, hi + 0.25, 0.25)
+                counts, _ = np.histogram(np.clip(prices, lo, hi - 1e-9), bins=edges)
+                hist = [
+                    {"from": round(float(a), 2), "to": round(float(a) + 0.25, 2), "count": int(c)}
+                    for a, c in zip(edges[:-1], counts, strict=True)
+                ]
+            cheapest = [
+                {
+                    "id": s.id,
+                    "name": s.name,
+                    "city": s.city,
+                    "state": s.state,
+                    "price": float(s.price),
+                    "lat": s.lat,
+                    "lon": s.lon,
+                }
+                for s in qs.order_by("price", "id")[:12]
+            ]
+            data = {
+                "national": {
+                    "stations": int(prices.size),
+                    "avg": round(float(prices.mean()), 3) if prices.size else 0,
+                    "median": round(float(np.median(prices)), 3) if prices.size else 0,
+                    "spread_cheapest_vs_priciest_state": round(states[-1]["avg"] - states[0]["avg"], 3)
+                    if states
+                    else 0,
+                },
+                "states": states,
+                "histogram": hist,
+                "cheapest": cheapest,
+            }
+            cache.set("insights:v1", data, 3600)
         return Response(data)
 
 

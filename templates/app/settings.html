@@ -1,0 +1,20 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Settings · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Account</div><h1>Settings</h1><p class="muted">Profile, security and preferences.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <div class="dash-grid">
+    <section class="glass box" aria-labelledby="pf-h"><h2 id="pf-h">Profile</h2><form id="pf-form" class="stack"><label class="lbl-row" for="pf-name"><span class="lbl">Display name</span></label><input class="input" id="pf-name" maxlength="60"><label class="lbl-row" for="pf-email"><span class="lbl">Email</span></label><input class="input" id="pf-email" disabled><button class="btn btn-sm btn-accent" type="submit">Save profile</button></form></section>
+    <section class="glass box" aria-labelledby="pw-h"><h2 id="pw-h">Password</h2><form id="pw-form" class="stack"><label class="lbl-row" for="pw-old"><span class="lbl">Current password</span></label><input class="input" id="pw-old" type="password" autocomplete="current-password"><label class="lbl-row" for="pw-new"><span class="lbl">New password</span></label><input class="input" id="pw-new" type="password" autocomplete="new-password" minlength="8"><button class="btn btn-sm btn-accent" type="submit">Change password</button></form></section>
+    <section class="glass box" aria-labelledby="pr-h"><h2 id="pr-h">Preferences <small>saved in this browser</small></h2><div class="stack" id="prefs"></div></section>
+    <section class="glass box" aria-labelledby="dt-h"><h2 id="dt-h">Your data</h2><p class="muted">Download everything FuelRoute stores about you as JSON.</p><button class="btn btn-sm" type="button" id="export-all">Download my data</button>
+      <div class="danger"><h3>Delete account</h3><p class="muted">Removes your account, vehicles, saved trips, history and token. This cannot be undone.</p><form id="del-form" class="stack"><label class="lbl-row" for="del-pw"><span class="lbl">Confirm with your password</span></label><input class="input" id="del-pw" type="password" autocomplete="current-password"><button class="btn btn-sm btn-danger" type="submit">Delete my account</button></form></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/settings.js' %}"></script>{% endblock %}

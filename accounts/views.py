@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.contrib.auth import authenticate, login, logout
+from django.conf import settings
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
 from django.db.models import Count, Sum
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -12,12 +14,13 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import mixins, permissions, serializers, status, viewsets
 from rest_framework.authtoken.models import Token
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from .demo import ensure_demo_user, is_demo
 from .models import PlanLog, SavedTrip, Vehicle
 from .serializers import (
     ActivitySerializer,
@@ -51,6 +54,7 @@ def me_payload(user) -> dict:
         "name": user.first_name or user.email.split("@")[0],
         "joined": user.date_joined,
         "has_token": Token.objects.filter(user=user).exists(),
+        "demo": is_demo(user),
         "stats": {
             "trips_planned": agg["n"] or 0,
             "miles_planned": round(agg["miles"] or 0, 1),
@@ -93,6 +97,8 @@ class LoginView(AuthThrottled):
     def post(self, request: Request) -> Response:
         ser = LoginSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
+        if ser.validated_data["email"].strip().lower() == settings.DEMO_EMAIL:
+            ensure_demo_user()  # typing the published demo credentials always works
         user = authenticate(
             request._request,
             username=ser.validated_data["email"].strip().lower(),
@@ -102,6 +108,21 @@ class LoginView(AuthThrottled):
             raise AuthenticationFailed("Wrong email or password.")
         login(request._request, user)
         return Response(me_payload(user))
+
+
+class DemoLoginView(AuthThrottled):
+    @extend_schema(
+        summary="Sign in to the public demo account", request=None, responses={200: MeSerializer}, tags=["auth"]
+    )
+    def post(self, request: Request) -> Response:
+        user = ensure_demo_user()
+        login(request._request, user, backend="django.contrib.auth.backends.ModelBackend")
+        return Response(me_payload(user))
+
+
+def _no_demo(user, what: str) -> None:
+    if is_demo(user):
+        raise PermissionDenied(f"The demo account can't {what}. Create your own free account for that.")
 
 
 class LogoutView(APIView):
@@ -117,6 +138,67 @@ class MeView(APIView):
     def get(self, request: Request) -> Response:
         return Response(me_payload(request.user))
 
+    @extend_schema(
+        summary="Update your display name",
+        request=inline_serializer("ProfileUpdate", {"name": serializers.CharField(max_length=60)}),
+        responses={200: MeSerializer},
+        tags=["auth"],
+    )
+    def patch(self, request: Request) -> Response:
+        if not request.user.is_authenticated:
+            raise AuthenticationFailed("Sign in first.")
+        _no_demo(request.user, "be renamed")
+        name = str(request.data.get("name", "")).strip()
+        if not name or len(name) > 60:
+            raise ValidationError({"name": "Use 1 to 60 characters."})
+        request.user.first_name = name
+        request.user.save(update_fields=["first_name"])
+        return Response(me_payload(request.user))
+
+    @extend_schema(
+        summary="Delete your account and all its data",
+        request=inline_serializer("DeleteAccount", {"password": serializers.CharField()}),
+        responses={204: None},
+        tags=["auth"],
+    )
+    def delete(self, request: Request) -> Response:
+        if not request.user.is_authenticated:
+            raise AuthenticationFailed("Sign in first.")
+        _no_demo(request.user, "be deleted")
+        if not request.user.check_password(str(request.data.get("password", ""))):
+            raise ValidationError({"password": "Wrong password."})
+        user = request.user
+        logout(request._request)
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(
+        summary="Change your password",
+        request=inline_serializer(
+            "PasswordChange", {"old_password": serializers.CharField(), "new_password": serializers.CharField()}
+        ),
+        responses={204: None},
+        tags=["auth"],
+    )
+    def post(self, request: Request) -> Response:
+        _no_demo(request.user, "change its password")
+        user = request.user
+        if not user.check_password(str(request.data.get("old_password", ""))):
+            raise ValidationError({"old_password": "Wrong current password."})
+        new = str(request.data.get("new_password", ""))
+        try:
+            validate_password(new, user)
+        except Exception as exc:  # django.core.exceptions.ValidationError
+            raise ValidationError({"new_password": list(getattr(exc, "messages", [str(exc)]))}) from exc
+        user.set_password(new)
+        user.save(update_fields=["password"])
+        update_session_auth_hash(request._request, user)  # stay signed in here, sign out elsewhere
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class TokenView(APIView):
     """API token for scripts: send ``Authorization: Token <key>``."""
@@ -130,6 +212,7 @@ class TokenView(APIView):
         tags=["auth"],
     )
     def post(self, request: Request) -> Response:
+        _no_demo(request.user, "create API tokens")
         Token.objects.filter(user=request.user).delete()
         token = Token.objects.create(user=request.user)
         return Response({"token": token.key}, status=status.HTTP_201_CREATED)

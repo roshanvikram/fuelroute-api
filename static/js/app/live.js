@@ -119,6 +119,7 @@ function ensureMapLayers() {
 }
 
 function start(fromMile = 0) {
+  try { localStorage.setItem("fr-live-used", "1"); } catch (e) { /* ignore */ }
   if (!store.plan || !store.params) return;
   store.cancelTruck?.();
   ensureMapLayers();

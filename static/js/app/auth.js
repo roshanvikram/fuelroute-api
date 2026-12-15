@@ -11,19 +11,24 @@ export function onAuth(fn) { listeners.add(fn); fn(me); return () => listeners.d
 function setMe(next) {
   me = next;
   renderChip();
+  // the app needs a session: if it expired, go back to sign-in
+  if (!me.authenticated && document.body.classList.contains("app") && authChecked) location.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`;
   listeners.forEach((fn) => fn(me));
 }
 
+let authChecked = false;
 export async function refreshMe() {
   const { ok, body } = await api("/api/v1/auth/me/");
+  authChecked = true;
   if (ok) setMe(body);
   return me;
 }
 
 export async function logout() {
   await api("/api/v1/auth/logout/", { method: "POST", data: {} });
+  authChecked = false;
   setMe({ authenticated: false });
-  toast("Signed out", "", "info", 2500);
+  location.href = "/";
 }
 
 /** Open the modal; resolves true once the user is signed in. */
@@ -38,9 +43,9 @@ export function requireLogin(reason = "") {
 function initials(name) { return (name || "?").trim().slice(0, 1).toUpperCase(); }
 function renderChip() {
   const btn = $("#account-btn");
-  if (!btn) return;
+  if (!btn || btn.classList.contains("rail-user")) return; // app shell renders its own user card
   if (me.authenticated) {
-    btn.innerHTML = `<span class="avatar" aria-hidden="true">${esc(initials(me.name))}</span><span class="label">${esc(me.name)}</span>`;
+    btn.innerHTML = `<span class="avatar" aria-hidden="true">${esc(initials(me.name))}</span><span class="label">Open app</span>`;
     btn.setAttribute("aria-label", `Account: ${me.name}`);
   } else {
     btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="label">Sign in</span>`;
@@ -114,10 +119,10 @@ if (modal) {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal.classList.contains("open")) closeModal(); });
 }
 
-$("#account-btn")?.addEventListener("click", () => {
-  if (!me.authenticated) return openModal("login");
-  if (location.pathname === "/") window.dispatchEvent(new CustomEvent("fr:tab", { detail: "account" }));
-  else location.href = "/?tab=account#planner";
+$("#account-btn")?.addEventListener("click", (e) => {
+  if (e.currentTarget.tagName === "A") return; // app shell: a plain link to settings
+  if (!me.authenticated) { location.href = `/login/?next=${encodeURIComponent(location.pathname)}`; return; }
+  location.href = "/app/";
 });
 
 window.addEventListener("fr:open-auth", (e) => openModal(e.detail || "login"));

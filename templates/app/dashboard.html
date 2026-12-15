@@ -1,0 +1,31 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Dashboard · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Workspace</div><h1>Dashboard</h1><p class="muted">Your planning at a glance.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <section class="kpis" id="kpis" aria-label="Your numbers"><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div></section>
+  <div class="dash-grid">
+    <section class="glass box" aria-labelledby="qp-h">
+      <h2 id="qp-h">Quick plan</h2>
+      <form id="quick-plan" class="qp">
+        <label class="sr-only" for="qp-start">From</label><input class="input" id="qp-start" placeholder="From: Chicago, IL" required autocomplete="off">
+        <label class="sr-only" for="qp-finish">To</label><input class="input" id="qp-finish" placeholder="To: Miami, FL" required autocomplete="off">
+        <label class="sr-only" for="qp-vehicle">Vehicle</label><select class="input" id="qp-vehicle"><option value="">Default truck · 10 mpg · 500 mi</option></select>
+        <button class="btn btn-primary" type="submit">Plan route →</button>
+      </form>
+      <div class="chips" id="qp-chips"></div>
+    </section>
+    <section class="glass box" aria-labelledby="gs-h"><h2 id="gs-h">Getting started <small id="gs-count"></small></h2><ol class="checklist" id="checklist"></ol></section>
+    <section class="glass box span-2" aria-labelledby="sp-h"><h2 id="sp-h">Fuel cost per plan <small>your last 20 routes</small></h2><div id="spark" class="spark"></div></section>
+    <section class="glass box" aria-labelledby="rc-h"><h2 id="rc-h">Recent routes <a class="link small" href="{% url 'app-trips' %}">All trips →</a></h2><ol class="mini-list" id="recent"></ol></section>
+    <section class="glass box" aria-labelledby="pn-h"><h2 id="pn-h">Pinned trips</h2><ol class="mini-list" id="pinned"></ol></section>
+    <section class="glass box" aria-labelledby="mk-h"><h2 id="mk-h">Diesel market <a class="link small" href="{% url 'app-insights' %}">Insights →</a></h2><div id="market"></div></section>
+    <section class="glass box" aria-labelledby="hn-h"><h2 id="hn-h">Happening now <span class="live-dot on"></span></h2><ol class="mini-list" id="feed"></ol></section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/dashboard.js' %}"></script>{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "app/base_app.html" %}
+{% load static %}
+{% block title %}Price insights · FuelRoute{% endblock %}
+{% block content %}
+<div class="app-page">
+  <header class="app-head">
+    <div><div class="eyebrow">Data</div><h1>Price insights</h1><p class="muted">Where diesel is cheap and where it is not, from 6,620 geocoded truck stops.</p></div>
+    <div class="app-head-actions" id="head-actions"></div>
+  </header>
+  <section class="kpis" id="ins-kpis"></section>
+  <div class="dash-grid">
+    <section class="glass box span-2" aria-labelledby="st-h">
+      <h2 id="st-h">Average price by state <small>hover a bar for details</small></h2>
+      <div class="toolbar-inline"><label class="sr-only" for="st-filter">Filter states</label><input class="input" id="st-filter" placeholder="Filter: TX, CA…"><button type="button" class="link" id="st-table-toggle" aria-pressed="false">Show as table</button></div>
+      <div id="state-chart" class="hbars" role="img" aria-label="Average diesel price by state, cheapest first"></div>
+      <div id="state-table" hidden></div>
+    </section>
+    <section class="glass box" aria-labelledby="hi-h"><h2 id="hi-h">Price distribution <small>stations per 25¢ band</small></h2><div id="histo" class="histo"></div></section>
+    <section class="glass box" aria-labelledby="cmp-h">
+      <h2 id="cmp-h">Compare two states</h2>
+      <div class="cmp-row"><select class="input" id="cmp-a" aria-label="First state"></select><span>vs</span><select class="input" id="cmp-b" aria-label="Second state"></select></div>
+      <div id="cmp-out"></div>
+    </section>
+    <section class="glass box span-2" aria-labelledby="ch-h"><h2 id="ch-h">The 12 cheapest truck stops in the dataset</h2><div class="table-wrap"><table class="data" id="cheap-table"><thead><tr><th scope="col">#</th><th scope="col">Station</th><th scope="col">Location</th><th scope="col" class="num">Price</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table></div></section>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{% static 'js/app/insights.js' %}"></script>{% endblock %}

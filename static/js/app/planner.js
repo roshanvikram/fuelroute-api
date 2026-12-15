@@ -86,7 +86,7 @@ function writeForm(params) {
 function shareUrl(params) {
   const q = new URLSearchParams();
   for (const f of FIELDS) if (params[f] && params[f] !== DEFAULTS[f]) q.set(f, params[f]);
-  return `${location.origin}/?${q}#planner`;
+  return `${location.origin}/app/plan/?${q}`;
 }
 
 // ---------------------------------------------------------------- autocomplete
@@ -442,7 +442,7 @@ store.planWith = (params) => {
   $("#planner").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
   return plan(readForm());
 };
-$("#hero-demo").addEventListener("click", (e) => {
+$("#hero-demo")?.addEventListener("click", (e) => {
   e.preventDefault();
   history.replaceState(null, "", e.currentTarget.getAttribute("href"));
   planFromUrl();

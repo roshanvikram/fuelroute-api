@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if mode == 'signup' %}Create your account{% else %}Sign in{% endif %} · FuelRoute{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <section class="auth-side" aria-hidden="false">
+    <div class="eyebrow">FuelRoute workspace</div>
+    <h1 class="auth-h">Every fuel stop,<br><span class="grad-text">priced and planned.</span></h1>
+    <ul class="auth-points">
+      <li><b>Optimal stops</b> on any US route, across 6,600+ truck stops</li>
+      <li><b>Live trip mode</b> streams the drive in real time</li>
+      <li><b>Fleet, trips and price insights</b> in one dashboard</li>
+      <li><b>API tokens</b> to plan from your own scripts</li>
+    </ul>
+  </section>
+
+  <section class="auth-card glass glow-border" aria-labelledby="auth-h2">
+    <h2 id="auth-h2">{% if mode == 'signup' %}Create your free account{% else %}Sign in to FuelRoute{% endif %}</h2>
+    <p class="muted">{% if mode == 'signup' %}Takes 20 seconds. No credit card.{% else %}Welcome back. Plan, track and save.{% endif %}</p>
+
+    <div class="demo-box">
+      <div class="demo-head"><span class="pill">Demo</span><b>Just looking? Use the demo account</b></div>
+      <dl class="demo-creds">
+        <dt>Email</dt><dd><code id="demo-email">{{ demo_email }}</code><button type="button" class="link" data-copy="demo-email">Copy</button></dd>
+        <dt>Password</dt><dd><code id="demo-password">{{ demo_password }}</code><button type="button" class="link" data-copy="demo-password">Copy</button></dd>
+      </dl>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-primary" id="demo-go">⚡ One-click demo</button>
+        <button type="button" class="btn" id="demo-fill">Fill the form</button>
+      </div>
+    </div>
+
+    <div class="or"><span>or with your own account</span></div>
+
+    <form id="auth-page-form" data-mode="{{ mode }}" data-next="{{ next }}" novalidate>
+      {% if mode == 'signup' %}
+      <div class="field">
+        <label class="lbl-row" for="ap-name"><span class="lbl">Name</span></label>
+        <input class="input" id="ap-name" autocomplete="name" maxlength="60" placeholder="Alex Driver">
+      </div>
+      {% endif %}
+      <div class="field">
+        <label class="lbl-row" for="ap-email"><span class="lbl">Email</span></label>
+        <input class="input" id="ap-email" type="email" autocomplete="email" required placeholder="you@company.com">
+      </div>
+      <div class="field">
+        <label class="lbl-row" for="ap-password"><span class="lbl">Password</span></label>
+        <div class="pw-wrap">
+          <input class="input" id="ap-password" type="password" autocomplete="{% if mode == 'signup' %}new-password{% else %}current-password{% endif %}" required minlength="8" placeholder="8+ characters">
+          <button type="button" class="link pw-toggle" id="pw-toggle" aria-pressed="false">Show</button>
+        </div>
+        {% if mode == 'signup' %}<div class="pw-meter" aria-hidden="true"><i id="pw-bar"></i></div><p class="hint" id="pw-hint">Use 8+ characters; avoid common passwords.</p>{% endif %}
+      </div>
+      <p class="form-error" id="ap-error" role="alert" hidden></p>
+      <button class="btn btn-primary btn-block" id="ap-submit" type="submit">{% if mode == 'signup' %}Create account{% else %}Sign in{% endif %}</button>
+    </form>
+    <p class="hint center">
+      {% if mode == 'signup' %}Already have an account? <a class="link" href="{% url 'login-page' %}?next={{ next|urlencode }}">Sign in</a>
+      {% else %}New to FuelRoute? <a class="link" href="{% url 'signup-page' %}?next={{ next|urlencode }}">Create an account</a>{% endif %}
+    </p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/app/authpage.js' %}"></script>{% endblock %}
