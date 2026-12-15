@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}How it works · FuelRoute{% endblock %}
+{% block description %}How FuelRoute finds the cheapest fuel stops: one routing call, a KD-tree corridor search and the provably optimal greedy refuelling algorithm.{% endblock %}
+{% block content %}
+<div class="page">
+  <article class="prose">
+    <header class="page-head">
+      <div class="eyebrow" data-reveal>About</div>
+      <h1 data-reveal>How FuelRoute finds the cheapest stops</h1>
+      <p data-reveal>Given a start and a finish in the USA, FuelRoute returns the driving route, the fuel stops that minimize what you pay for a 500-mile-range vehicle at 10 mpg, and the total cost, priced from the supplied list of 8,151 truck-stop prices.</p>
+    </header>
+
+    <h2 data-reveal>The pipeline</h2>
+    <div class="rules">
+      <div class="glass rule spot lift" data-reveal><b>1 · Resolve locations, offline</b>“City, ST” is matched against a bundled gazetteer of 190k places (GeoNames + US Census), so planning makes no geocoding calls. Places outside the USA are rejected.</div>
+      <div class="glass rule spot lift" data-reveal><b>2 · One routing call</b>OSRM returns the driving route as a polyline. It is cached for 24 hours, so a repeat plan makes zero external calls.</div>
+      <div class="glass rule spot lift" data-reveal><b>3 · Find stations in the corridor</b>The route is resampled every half mile and a KD-tree over all 6,620 stations finds those within the corridor (10 mi by default) in one vectorized query, each tagged with its mile marker along the route.</div>
+      <div class="glass rule spot lift" data-reveal><b>4 · Optimize</b>The classic greedy refuelling algorithm below, provably optimal for a fixed set of stops. A small dynamic program picks which stops are worth making when each stop also has a cost.</div>
+    </div>
+
+    <h2 data-reveal>The optimal refuelling rule</h2>
+    <p data-reveal>At every station, look ahead as far as one full tank can reach:</p>
+    <div class="rules">
+      <div class="glass rule" data-reveal><b>A cheaper station is in reach</b>Buy just enough fuel to get there, and no more.</div>
+      <div class="glass rule" data-reveal><b>Nothing cheaper is in reach</b>Fill up (or buy just enough to finish), then drive to the cheapest station in reach.</div>
+    </div>
+    <p data-reveal>Any plan that buys a gallon somewhere pricier than this one could swap that gallon here, so no other plan can be cheaper. The test suite checks this against a brute-force dynamic program on hundreds of random routes.</p>
+
+    <h2 data-reveal>Stops cost time</h2>
+    <p data-reveal>The absolute cheapest fuel can mean many tiny top-ups: New York → Los Angeles has a 19-stop optimum. A default “cost per stop” of $10 makes the plan prefer fewer, fuller stops (8 on that route) for a few dollars more. Set it to 0 in Advanced to get the pure fuel optimum.</p>
+
+    <h2 data-reveal>Assumptions</h2>
+    <ul data-reveal>
+      <li>The tank holds 500 ÷ 10 = 50 gallons; the trip starts empty by default, at the cheapest station near the start.</li>
+      <li>A station is usable if it is within the corridor of the route; detour fuel can be priced in with “count detour fuel”.</li>
+      <li>Prices come from the supplied CSV; duplicate stations keep their cheapest price.</li>
+      <li>You arrive with an empty tank: fuel left over would have been bought for nothing.</li>
+    </ul>
+
+    <h2 data-reveal>Use the API</h2>
+    <pre data-reveal>curl "{{ request.scheme }}://{{ request.get_host }}/api/v1/route/?start=New+York,NY&amp;finish=Los+Angeles,CA"</pre>
+    <p data-reveal>Interactive docs: <a href="/api/docs/">/api/docs/</a> · Schema: <a href="/api/schema/">/api/schema/</a></p>
+
+    <h2 data-reveal>Built with</h2>
+    <div class="tags" data-reveal>
+      <span class="tag">Django 6.1</span><span class="tag">Django REST Framework</span><span class="tag">NumPy</span><span class="tag">SciPy cKDTree</span><span class="tag">OSRM</span><span class="tag">Leaflet</span><span class="tag">CARTO tiles</span><span class="tag">pytest + Hypothesis</span>
+    </div>
+  </article>
+</div>
+<footer class="footer">FuelRoute · <a href="/api/docs/">API docs</a></footer>
+{% endblock %}

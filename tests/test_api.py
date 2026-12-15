@@ -238,7 +238,7 @@ def test_home_page_is_the_web_app(client, db):
     resp = client.get("/")
     html = resp.content.decode()
     assert resp.status_code == 200 and resp["Content-Type"].startswith("text/html")
-    assert 'id="form"' in html and "/api/v1/route/" in html and "leaflet" in html
+    assert 'id="form"' in html and "js/app/planner" in html and "leaflet" in html
 
 
 def test_places_autocomplete(client, gazetteer):
@@ -261,3 +261,20 @@ def test_station_points(client, stations):
     assert len(client.get("/api/v1/stations/points/", {"sample": "2"}).json()["rows"]) == 2
     assert len(client.get("/api/v1/stations/points/", {"max_price": "3.0", "state": "il"}).json()["rows"]) == 2
     assert len(client.get("/api/v1/stations/points/", {"sample": "x"}).json()["rows"]) == 5
+
+
+@pytest.mark.parametrize(
+    ("path", "marker"),
+    [("/", "Route planner"), ("/stations/", "Station explorer"), ("/about/", "How FuelRoute finds")],
+)
+def test_website_pages_render(client, path, marker):
+    resp = client.get(path)
+    html = resp.content.decode()
+    assert resp.status_code == 200 and marker in html
+    assert 'property="og:image"' in html
+    # all behaviour lives in static modules: no inline <script> bodies
+    assert "<script>" not in html
+
+
+def test_planner_page_sets_csrf_cookie(client):
+    assert "csrftoken" in client.get("/").cookies

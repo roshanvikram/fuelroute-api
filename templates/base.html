@@ -1,0 +1,63 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}FuelRoute{% endblock %}</title>
+  <meta name="description" content="{% block description %}Plan the cheapest fuel stops for any US road trip. Optimal stops across 6,600+ truck stops, one routing call, answers in milliseconds.{% endblock %}">
+  <meta name="theme-color" content="#05060f">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FuelRoute">
+  <meta property="og:title" content="{% block og_title %}FuelRoute: the cheapest fuel route across the USA{% endblock %}">
+  <meta property="og:description" content="Optimal fuel stops for a 500-mile-range truck at 10 mpg, priced from real truck-stop data.">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og.png' %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="{% static 'js/app/theme-init.js' %}"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Space+Grotesk:wght@500;600;700&display=swap">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="bg" aria-hidden="true">
+    <div class="bg-blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+    <canvas class="bg-net" id="bg-net"></canvas>
+    <svg class="bg-grain"><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  </div>
+
+  <header class="nav glass" role="banner">
+    <a class="brand" href="{% url 'home' %}" aria-label="FuelRoute home">
+      <span class="brand-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a0f00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M4 20h12M7 8h6v4H7zM15 10h2a1.5 1.5 0 0 1 1.5 1.5V16a1.25 1.25 0 0 0 2.5 0V9l-2.5-2.5"/></svg></span>
+      <span class="brand-name">FuelRoute</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="{% url 'home' %}#planner" {% if page == 'planner' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span class="label">Planner</span></a>
+      <a href="{% url 'stations-page' %}" {% if page == 'stations' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z"/></svg><span class="label">Stations</span></a>
+      <a href="{% url 'about' %}" {% if page == 'about' %}aria-current="page"{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span class="label">About</span></a>
+    </nav>
+    <button class="icon-btn" id="palette-btn" type="button" aria-label="Open command palette"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><kbd class="kbd-hint">⌘K</kbd></button>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle light and dark theme"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </header>
+
+  <main id="main">{% block content %}{% endblock %}</main>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette-box glass">
+      <label class="sr-only" for="palette-input">Search commands</label>
+      <input class="input" id="palette-input" placeholder="Jump to a route or page…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palette-list">
+      <ul class="palette-list" id="palette-list" role="listbox"></ul>
+    </div>
+  </div>
+
+  <script type="module" src="{% static 'js/fx/background.js' %}"></script>
+  <script type="module" src="{% static 'js/fx/motion.js' %}"></script>
+  <script type="module" src="{% static 'js/app/common.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

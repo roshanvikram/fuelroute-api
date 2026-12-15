@@ -1,361 +1,98 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FuelRoute: cheapest fuel stops for US trips</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <style>
-    :root {
-      --ink: #172033; --muted: #5d6779; --faint: #8a93a3; --line: #e4e7ec; --bg: #f5f6f8;
-      --accent: #0a66c2; --accent-ink: #fff; --good: #137a4a; --bad: #b42318; --bad-bg: #fef3f2;
-      --radius: 10px;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
-    button, input, select { font: inherit; color: inherit; }
-    #app { display: grid; grid-template-columns: clamp(320px, 36vw, 400px) 1fr; height: 100%; }
-    aside { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: #fff; }
-    .scroll { overflow-y: auto; flex: 1; }
-    #map { height: 100%; background: var(--bg); }
+{% extends "base.html" %}
+{% load static %}
+{% block title %}FuelRoute: plan the cheapest fuel route across the USA{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-inner">
+    <div class="eyebrow" data-reveal>Fuel-stop optimizer · 500-mile range · 10 mpg</div>
+    <h1 id="hero-title">Plan the cheapest fuel route across the USA</h1>
+    <p class="lead" data-reveal>Pick a start and a finish. We fetch the route in one call, scan 6,600+ truck stops along it and return the provably cheapest set of fuel stops, in milliseconds.</p>
+    <div class="hero-cta" data-reveal>
+      <a class="btn btn-primary" href="#planner" data-magnetic>Plan a route</a>
+      <a class="btn" href="/?start=New+York%2C+NY&amp;finish=Los+Angeles%2C+CA#planner" id="hero-demo">Try New York → Los Angeles</a>
+    </div>
+    <div class="stat-chips" aria-label="Dataset statistics">
+      <div class="stat-chip glass lift spot" data-reveal><b class="grad-text" id="stat-stations">6,620</b><span>stations indexed</span></div>
+      <div class="stat-chip glass lift spot" data-reveal><b class="grad-cyan" id="stat-states">48</b><span>states covered</span></div>
+      <div class="stat-chip glass lift spot" data-reveal><b class="grad-text" id="stat-avg">$3.46</b><span>average diesel price</span></div>
+    </div>
+    <a href="#planner" class="scroll-cue" aria-label="Scroll to the planner"></a>
+  </div>
+</section>
 
-    .brand { display: flex; align-items: center; gap: 10px; padding: 16px 20px 4px; }
-    .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
-    .brand h1 { font-size: 17px; margin: 0; letter-spacing: -0.01em; }
-    .tagline { color: var(--muted); font-size: 13px; padding: 0 20px 12px; margin: 0; }
+<section class="planner" id="planner" aria-label="Route planner">
+  <div class="planner-map map-shell map-fade" id="map" role="region" aria-label="Route map"></div>
 
-    form { padding: 4px 20px 16px; border-bottom: 1px solid var(--line); }
-    .field { position: relative; margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select { width: 100%; height: 40px; padding: 0 12px 0 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-    .field input:focus, .field select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
-    .dot { position: absolute; left: 12px; bottom: 14px; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--ink); }
-    .dot.b { background: var(--ink); }
-    .swap { position: absolute; right: 8px; top: -14px; z-index: 2; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: #fff; cursor: pointer; color: var(--muted); }
-    .swap:hover { color: var(--accent); border-color: var(--accent); }
+  <aside class="sidebar glass glow-border" id="sidebar">
+    <button class="sheet-handle" id="sheet-handle" type="button" aria-label="Drag or tap to resize the panel"></button>
+    <div class="sidebar-scroll" id="sidebar-scroll">
+      <h2>Route planner</h2>
+      <p class="muted" style="margin:0 0 18px;font-size:14px">Both locations must be in the USA. Use “City, ST” or “lat,lon”.</p>
 
-    details { margin: 2px 0 12px; }
-    summary { cursor: pointer; color: var(--muted); font-size: 13px; user-select: none; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .grid2 .field input { padding-left: 12px; }
-    .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); grid-column: span 2; }
-    .hint { font-size: 11px; color: var(--faint); margin-top: 3px; }
-
-    .primary { width: 100%; height: 42px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .primary:hover { filter: brightness(1.07); }
-    .primary:disabled { opacity: .7; cursor: progress; }
-    .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; animation: spin .8s linear infinite; display: none; }
-    .loading .spinner { display: inline-block; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .chips span { font-size: 12px; color: var(--faint); width: 100%; }
-    .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); }
-    .chip:hover { border-color: var(--accent); color: var(--accent); }
-
-    .empty { padding: 28px 20px; color: var(--muted); }
-    .empty h2 { font-size: 15px; color: var(--ink); margin: 0 0 6px; }
-    .empty ol { padding-left: 18px; margin: 8px 0 0; }
-    .empty li { margin: 4px 0; }
-
-    .error { margin: 16px 20px; padding: 12px 14px; border-radius: var(--radius); background: var(--bad-bg); color: var(--bad); border: 1px solid #fecdca; }
-    .error b { display: block; margin-bottom: 2px; }
-    .error small { color: #7a271a; }
-
-    .trip { padding: 16px 20px 8px; }
-    .trip h2 { font-size: 15px; margin: 0 0 2px; }
-    .sub { color: var(--muted); font-size: 13px; }
-    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 20px 12px; }
-    .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
-    .card b { display: block; font-size: 20px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-    .card span { color: var(--muted); font-size: 12px; }
-    .card.hero { grid-column: span 2; background: var(--bg); border-color: transparent; }
-    .card.hero b { font-size: 28px; }
-    .save { color: var(--good); font-weight: 600; }
-
-    .section { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 10px 20px 6px; }
-    ol.stops { list-style: none; margin: 0; padding: 0 0 8px; }
-    .stop { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; padding: 10px 20px; cursor: pointer; border-top: 1px solid var(--line); }
-    .stop:hover, .stop.active { background: var(--bg); }
-    .num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 12px; }
-    .name { font-weight: 600; }
-    .meta { color: var(--muted); font-size: 12px; }
-    .cost { text-align: right; font-variant-numeric: tabular-nums; }
-    .leg { padding: 0 20px 0 58px; color: var(--faint); font-size: 11px; }
-    .foot { padding: 12px 20px 20px; color: var(--faint); font-size: 12px; border-top: 1px solid var(--line); }
-    .foot a { color: var(--muted); }
-    .bar { display: flex; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 12px; }
-    .bar a { color: var(--accent); text-decoration: none; }
-
-    .pin { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; border: 2px solid #fff;
-           box-shadow: 0 1px 4px rgba(0,0,0,.4); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
-    .pin.end { background: var(--ink); }
-    .pin.warn { background: var(--bad); }
-    .leaflet-popup-content { font-size: 13px; line-height: 1.45; }
-
-    @media (max-width: 720px) {
-      html, body { height: auto; }
-      #app { grid-template-columns: 1fr; grid-template-rows: 42vh auto; height: auto; }
-      #map { order: 1; height: 42vh; }
-      aside { order: 2; border-right: 0; }
-      .scroll { overflow: visible; }
-    }
-  </style>
-</head>
-<body>
-<div id="app">
-  <aside>
-    <div class="scroll" id="scroll">
-      <div class="brand"><div class="logo">⛽</div><h1>FuelRoute</h1></div>
-      <p class="tagline">Find the cheapest fuel stops for any US road trip.</p>
-
-      <form id="form" autocomplete="off">
+      <form id="form" novalidate autocomplete="off">
+        {% csrf_token %}
         <div class="field">
-          <label for="start">From</label>
-          <span class="dot"></span>
-          <input id="start" name="start" list="cities" placeholder="City, ST or lat,lon" required>
+          <label class="lbl-row" for="start"><span class="lbl">From</span></label>
+          <span class="dot" aria-hidden="true"></span>
+          <input class="input with-dot" id="start" name="start" placeholder="e.g. Chicago, IL" required
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="start-list">
+          <ul class="suggest" id="start-list" role="listbox" aria-label="Start suggestions" hidden></ul>
         </div>
         <div class="field">
-          <button type="button" class="swap" id="swap" title="Swap start and finish" aria-label="Swap start and finish">⇅</button>
-          <label for="finish">To</label>
-          <span class="dot b"></span>
-          <input id="finish" name="finish" list="cities" placeholder="City, ST or lat,lon" required>
+          <button type="button" class="swap" id="swap" aria-label="Swap start and finish">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>
+          </button>
+          <label class="lbl-row" for="finish"><span class="lbl">To</span></label>
+          <span class="dot end" aria-hidden="true"></span>
+          <input class="input with-dot" id="finish" name="finish" placeholder="e.g. Miami, FL" required
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="finish-list">
+          <ul class="suggest" id="finish-list" role="listbox" aria-label="Finish suggestions" hidden></ul>
         </div>
 
-        <details>
-          <summary>Vehicle &amp; options</summary>
-          <div class="grid2">
-            <div class="field"><label for="max_range_miles">Range (miles)</label><input id="max_range_miles" name="max_range_miles" type="number" min="50" max="3000" step="10" value="500"></div>
-            <div class="field"><label for="mpg">Fuel economy (mpg)</label><input id="mpg" name="mpg" type="number" min="1" max="150" step="0.5" value="10"></div>
-            <div class="field">
-              <label for="start_fuel_fraction">Starting tank</label>
-              <select id="start_fuel_fraction" name="start_fuel_fraction" style="padding-left:12px">
-                <option value="0">Empty</option><option value="0.25">¼ tank</option><option value="0.5">½ tank</option>
-                <option value="0.75">¾ tank</option><option value="1">Full</option>
-              </select>
-            </div>
-            <div class="field"><label for="corridor_miles">Max detour (miles)</label><input id="corridor_miles" name="corridor_miles" type="number" min="0.5" max="50" step="0.5" value="10"></div>
-            <div class="field" style="grid-column: span 2">
-              <label for="stop_penalty">Cost per stop ($)</label>
-              <input id="stop_penalty" name="stop_penalty" type="number" min="0" max="500" step="1" value="10">
-              <div class="hint">Value of the driver's time per stop. 0 = absolute cheapest fuel, even if that means many tiny top-ups.</div>
-            </div>
-            <label class="check"><input type="checkbox" id="include_detour" name="include_detour"> Count fuel burned on detours when ranking stations</label>
+        <details class="adv">
+          <summary>Advanced</summary>
+          <div class="adv-grid">
+            <div class="field"><label class="lbl-row" for="mpg"><span class="lbl">MPG</span></label><input class="input" id="mpg" name="mpg" type="number" min="1" max="150" step="0.5" value="10"></div>
+            <div class="field"><label class="lbl-row" for="max_range_miles"><span class="lbl">Max range (mi)</span></label><input class="input" id="max_range_miles" name="max_range_miles" type="number" min="50" max="3000" step="10" value="500"></div>
+            <div class="field"><label class="lbl-row" for="corridor_miles"><span class="lbl">Corridor (mi)</span></label><input class="input" id="corridor_miles" name="corridor_miles" type="number" min="0.5" max="50" step="0.5" value="10"></div>
+            <div class="field"><label class="lbl-row" for="stop_penalty"><span class="lbl">Cost per stop ($)</span></label><input class="input" id="stop_penalty" name="stop_penalty" type="number" min="0" max="500" step="1" value="10"></div>
+            <fieldset class="field full" style="border:0;padding:0;margin:0 0 12px">
+              <legend class="lbl" style="padding:0">Start tank</legend>
+              <div class="seg">
+                <input type="radio" name="start_fuel_fraction" id="tank-empty" value="0" checked><label for="tank-empty">Empty</label>
+                <input type="radio" name="start_fuel_fraction" id="tank-half" value="0.5"><label for="tank-half">Half</label>
+                <input type="radio" name="start_fuel_fraction" id="tank-full" value="1"><label for="tank-full">Full</label>
+              </div>
+            </fieldset>
+            <label class="toggle full">Count detour fuel when ranking stations<input type="checkbox" id="include_detour" name="include_detour"></label>
+            <p class="hint full" style="margin:0 0 8px">Cost per stop values the driver's time; set 0 for the absolute cheapest fuel.</p>
           </div>
         </details>
 
-        <button class="primary" id="go" type="submit"><span class="spinner"></span><span id="go-label">Find cheapest stops</span></button>
-
-        <div class="chips">
-          <span>Try a route:</span>
-          <button type="button" class="chip" data-s="New York, NY" data-f="Los Angeles, CA">New York → Los Angeles</button>
-          <button type="button" class="chip" data-s="Chicago, IL" data-f="Miami, FL">Chicago → Miami</button>
-          <button type="button" class="chip" data-s="Seattle, WA" data-f="Dallas, TX">Seattle → Dallas</button>
-          <button type="button" class="chip" data-s="Austin, TX" data-f="Houston, TX">Austin → Houston</button>
-        </div>
+        <button class="btn btn-primary" id="go" type="submit" style="width:100%" data-magnetic>
+          <span id="go-label">Plan route</span>
+        </button>
       </form>
 
-      <div id="results">
-        <div class="empty">
-          <h2>How it works</h2>
+      <div class="chips" style="margin-top:14px" aria-label="Example routes" id="chips"></div>
+
+      <div class="results" id="results" aria-live="polite">
+        <div class="empty-state">
           <ol>
             <li>Enter where you're starting and where you're going.</li>
-            <li>We fetch the driving route (one routing call) and look at 6,600+ truck stops along it.</li>
-            <li>You get the cheapest set of fuel stops for a 500-mile range at 10 mpg, plus the total cost.</li>
+            <li>We make <b>one</b> routing call and scan every truck stop within your corridor.</li>
+            <li>You get the cheapest stops, the total cost and a fuel-level chart.</li>
           </ol>
         </div>
       </div>
     </div>
-    <div class="foot">Prices from the OPIS dataset · Routing by OSRM · <a href="/api/docs/">API docs</a></div>
   </aside>
-  <div id="map" role="region" aria-label="Route map"></div>
-</div>
-
-<datalist id="cities">
-  <option value="New York, NY"><option value="Los Angeles, CA"><option value="Chicago, IL"><option value="Houston, TX">
-  <option value="Phoenix, AZ"><option value="Philadelphia, PA"><option value="San Antonio, TX"><option value="San Diego, CA">
-  <option value="Dallas, TX"><option value="Austin, TX"><option value="Jacksonville, FL"><option value="Columbus, OH">
-  <option value="Charlotte, NC"><option value="Indianapolis, IN"><option value="Seattle, WA"><option value="Denver, CO">
-  <option value="Washington, DC"><option value="Boston, MA"><option value="Nashville, TN"><option value="Detroit, MI">
-  <option value="Oklahoma City, OK"><option value="Portland, OR"><option value="Las Vegas, NV"><option value="Memphis, TN">
-  <option value="Louisville, KY"><option value="Baltimore, MD"><option value="Milwaukee, WI"><option value="Albuquerque, NM">
-  <option value="Kansas City, MO"><option value="Atlanta, GA"><option value="Miami, FL"><option value="Minneapolis, MN">
-  <option value="St. Louis, MO"><option value="Salt Lake City, UT"><option value="El Paso, TX"><option value="New Orleans, LA">
-</datalist>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const money = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const num = (n, d = 0) => Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
-  const FIELDS = ["start", "finish", "max_range_miles", "mpg", "start_fuel_fraction", "corridor_miles", "stop_penalty", "include_detour"];
-  const DEFAULTS = { max_range_miles: "500", mpg: "10", start_fuel_fraction: "0", corridor_miles: "10", stop_penalty: "10", include_detour: false };
-
-  // ---- map ----------------------------------------------------------------------------
-  const map = L.map("map", { preferCanvas: true, zoomControl: true }).setView([39.5, -98.35], 4);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
-  const layer = L.layerGroup().addTo(map);
-  const pin = (label, cls) => L.divIcon({ className: "", html: `<div class="pin ${cls || ""}">${label}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-  let markers = [];
-
-  function decodePolyline(str, precision) {
-    const factor = Math.pow(10, precision); const out = []; let i = 0, lat = 0, lon = 0;
-    while (i < str.length) {
-      for (const axis of [0, 1]) {
-        let shift = 0, result = 0, b;
-        do { b = str.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
-        const delta = (result & 1) ? ~(result >> 1) : (result >> 1);
-        if (axis === 0) lat += delta; else lon += delta;
-      }
-      out.push([lat / factor, lon / factor]);
-    }
-    return out;
-  }
-
-  // ---- form state <-> URL -------------------------------------------------------------
-  function readForm() {
-    const data = {};
-    for (const f of FIELDS) {
-      const el = $(f);
-      data[f] = el.type === "checkbox" ? el.checked : el.value.trim();
-    }
-    return data;
-  }
-  function writeForm(params) {
-    for (const f of FIELDS) {
-      if (!params.has(f)) continue;
-      const el = $(f);
-      if (el.type === "checkbox") el.checked = params.get(f) === "true"; else el.value = params.get(f);
-    }
-  }
-  function syncUrl(data) {
-    const q = new URLSearchParams();
-    for (const f of FIELDS) {
-      if (f === "start" || f === "finish" || String(data[f]) !== String(DEFAULTS[f])) q.set(f, data[f]);
-    }
-    history.replaceState(null, "", "?" + q.toString());
-  }
-
-  // ---- rendering ------------------------------------------------------------------------
-  function renderError(err) {
-    const d = err.details || {};
-    let extra = "";
-    if (err.code === "validation_error" && d && typeof d === "object") {
-      extra = Object.entries(d).map(([k, v]) => `<div><small>${esc(k.replace(/_/g, " "))}: ${esc([].concat(v).join(" "))}</small></div>`).join("");
-    } else if (d.hint) {
-      extra = `<div><small>${esc(d.hint)}</small></div>`;
-    }
-    $("results").innerHTML = `<div class="error"><b>Couldn't plan this trip</b>${esc(err.message)}${extra}</div>`;
-    layer.clearLayers(); markers = [];
-    if (d.gap_start && d.gap_end) {  // show where the fuel gap is
-      const a = [d.gap_start.lat, d.gap_start.lon], b = [d.gap_end.lat, d.gap_end.lon];
-      map.fitBounds(L.latLngBounds([a, b]), { padding: [60, 60], animate: false });
-      const gap = L.polyline([a, b], { color: "#b42318", weight: 5, dashArray: "8 8" }).addTo(layer);
-      L.marker(a, { icon: pin("!", "warn") }).addTo(layer);
-      L.marker(b, { icon: pin("!", "warn") }).addTo(layer);
-      gap.bindPopup(`<b>No fuel for ${num(d.gap_miles, 1)} miles</b><br>mile ${d.gap_start_mile} → ${d.gap_end_mile}`,
-        { autoPan: false }).openPopup();
-    }
-  }
-
-  function render(plan) {
-    const r = plan.route, s = plan.summary, m = plan.meta;
-    layer.clearLayers();
-    const line = L.polyline(decodePolyline(r.polyline, r.polyline_precision), { color: "#0a66c2", weight: 5, opacity: .85 }).addTo(layer);
-    map.fitBounds(line.getBounds(), { padding: [40, 40] });
-    L.marker([r.start.lat, r.start.lon], { icon: pin("A", "end") }).addTo(layer).bindPopup(`<b>Start</b><br>${esc(r.start.label)}`);
-    L.marker([r.finish.lat, r.finish.lon], { icon: pin("B", "end") }).addTo(layer).bindPopup(`<b>Finish</b><br>${esc(r.finish.label)}`);
-    markers = plan.fuel_stops.map((st) => L.marker([st.lat, st.lon], { icon: pin(st.order), zIndexOffset: 1000 }).addTo(layer).bindPopup(
-      `<b>${st.order}. ${esc(st.name)}</b><br>${esc(st.address)}<br>${esc(st.city)}, ${esc(st.state)}<br>` +
-      `<b>$${st.price_per_gallon.toFixed(3)}</b>/gal · ${st.gallons_purchased.toFixed(1)} gal · <b>${money(st.cost)}</b><br>` +
-      `<span style="color:#5d6779">mile ${num(st.mile_marker, 1)} · ${st.detour_miles} mi off route</span>`));
-
-    const save = s.savings_vs_naive > 0.005
-      ? `<span class="save">Save ${money(s.savings_vs_naive)}</span> vs. filling up whenever the tank runs low (${money(s.naive_cost_comparison)})`
-      : `Same cost as simply filling up whenever low`;
-    let prev = 0;
-    const stops = plan.fuel_stops.map((st, i) => {
-      const leg = st.mile_marker - prev; prev = st.mile_marker;
-      return `${i ? `<div class="leg">↓ ${num(leg)} mi</div>` : ""}
-        <li class="stop" data-i="${i}">
-          <div class="num">${st.order}</div>
-          <div><div class="name">${esc(st.name)}</div>
-            <div class="meta">${esc(st.city)}, ${esc(st.state)} · mile ${num(st.mile_marker)} · $${st.price_per_gallon.toFixed(3)}/gal</div></div>
-          <div class="cost"><b>${money(st.cost)}</b><div class="meta">${st.gallons_purchased.toFixed(1)} gal</div></div>
-        </li>`;
-    }).join("");
-    const tail = plan.fuel_stops.length ? `<div class="leg">↓ ${num(r.distance_miles - prev)} mi to destination</div>` : "";
-    const pure = s.stop_penalty > 0 && s.pure_fuel_optimum_stops > s.number_of_stops
-      ? `<div class="sub" style="padding:0 20px 8px">Absolute cheapest is ${money(s.pure_fuel_optimum_cost)} but needs ${s.pure_fuel_optimum_stops} stops. Set “Cost per stop” to 0 to see it.</div>` : "";
-
-    $("results").innerHTML = `
-      <div class="trip">
-        <h2>${esc(r.start.label)} → ${esc(r.finish.label)}</h2>
-        <div class="sub">${num(r.distance_miles)} miles · ${hours(r.duration_hours)} driving · ${s.mpg} mpg · ${num(s.max_range_miles)} mi range</div>
-      </div>
-      <div class="cards">
-        <div class="card hero"><b>${money(s.total_fuel_cost)}</b><span>${save}</span></div>
-        <div class="card"><b>${s.number_of_stops}</b><span>fuel stop${s.number_of_stops === 1 ? "" : "s"}</span></div>
-        <div class="card"><b>${num(s.total_gallons, 1)}</b><span>gallons · avg $${s.average_price_paid ? s.average_price_paid.toFixed(3) : "–"}/gal</span></div>
-      </div>
-      ${pure}
-      <div class="section">Fuel stops</div>
-      ${plan.fuel_stops.length ? `<ol class="stops">${stops}</ol>${tail}` : `<div class="empty" style="padding-top:4px">No stops needed: your starting fuel covers the whole trip.</div>`}
-      <div class="bar"><a href="${esc(plan.map_url)}" target="_blank" rel="noopener">Printable map ↗</a>
-        <a href="#" id="copy">Copy link</a>
-        <a href="/api/v1/route/?${new URLSearchParams(location.search)}" target="_blank" rel="noopener">JSON ↗</a></div>
-      <div class="sub" style="padding:4px 20px 16px; font-size:12px; color:var(--faint)">
-        ${m.cache_hit ? "Route served from cache (0 routing calls)" : `${m.routing_api_calls} routing call`} · computed in ${num(m.compute_ms, 1)} ms · ${m.candidate_stations} stations checked
-      </div>`;
-
-    document.querySelectorAll(".stop").forEach((el) => el.addEventListener("click", () => {
-      document.querySelectorAll(".stop.active").forEach((x) => x.classList.remove("active"));
-      el.classList.add("active");
-      const mk = markers[Number(el.dataset.i)]; map.setView(mk.getLatLng(), 10); mk.openPopup();
-    }));
-    $("copy").addEventListener("click", (e) => {
-      e.preventDefault(); navigator.clipboard?.writeText(location.href);
-      e.target.textContent = "Link copied"; setTimeout(() => (e.target.textContent = "Copy link"), 1500);
-    });
-  }
-  const hours = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60); return H ? `${H} h ${M} min` : `${M} min`; };
-
-  // ---- submit ---------------------------------------------------------------------------
-  async function plan() {
-    const data = readForm();
-    if (!data.start || !data.finish) return;
-    syncUrl(data);
-    const btn = $("go"); btn.disabled = true; btn.classList.add("loading"); $("go-label").textContent = "Planning route…";
-    try {
-      const resp = await fetch("/api/v1/route/", {
-        method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const body = await resp.json().catch(() => ({ error: { message: `Server error (${resp.status}).` } }));
-      if (!resp.ok) renderError(body.error || { message: `Request failed (${resp.status}).` });
-      else render(body);
-    } catch (e) {
-      renderError({ message: "Could not reach the server. Is it running?" });
-    } finally {
-      btn.disabled = false; btn.classList.remove("loading"); $("go-label").textContent = "Find cheapest stops";
-      $("scroll").scrollTop = 0;
-    }
-  }
-
-  $("form").addEventListener("submit", (e) => { e.preventDefault(); plan(); });
-  $("swap").addEventListener("click", () => { const a = $("start").value; $("start").value = $("finish").value; $("finish").value = a; });
-  document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => {
-    $("start").value = c.dataset.s; $("finish").value = c.dataset.f; plan();
-  }));
-
-  const params = new URLSearchParams(location.search);
-  writeForm(params);
-  if (params.get("start") && params.get("finish")) plan();
-})();
-</script>
-</body>
-</html>
+</section>
+{% endblock %}
+{% block scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="{% static 'js/app/planner.js' %}"></script>
+{% endblock %}
