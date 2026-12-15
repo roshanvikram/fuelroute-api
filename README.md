@@ -20,6 +20,7 @@ Or use `make setup && make run` (`PORT=8765 make run` if 8000 is busy). Then ope
 
 | URL | What |
 |---|---|
+| **http://localhost:8000/** | **Web app**: enter a trip, see the map, stops and cost (shareable URLs) |
 | http://localhost:8000/api/docs/ | Swagger UI with examples |
 | http://localhost:8000/api/v1/route/?start=New%20York,%20NY&finish=Los%20Angeles,%20CA | JSON plan (GET works in a browser) |
 | http://localhost:8000/api/v1/route/map/?start=New%20York,%20NY&finish=Los%20Angeles,%20CA | Leaflet map |
@@ -123,8 +124,8 @@ stations/         FuelStation model, loader.py (parse/filter/dedupe/geocode), ga
 routing/          providers/ (OSRM, ORS), locations.py, service.py (cache), matching.py,
                   optimizer.py (no Django imports), planner.py (orchestration + timings)
 api/              views, serializers (validation + OpenAPI), exceptions (error envelope)
-templates/        route_map.html (Leaflet + OSM tiles)
-tests/            116 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
+templates/        index.html (web app on top of the API), route_map.html (printable map)
+tests/            117 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
 scripts/          benchmark.py
 ```
 
@@ -217,7 +218,7 @@ It is verified against brute force over all stop subsets. NY→LA becomes **8 st
 ## Tests
 
 ```bash
-make test        # ruff + 116 tests, ~99% coverage, no network (HTTP mocked with `responses`)
+make test        # ruff + 117 tests, ~99% coverage, no network (HTTP mocked with `responses`)
 ```
 
 * **Optimiser:** hand-built scenarios (cheaper station ahead, equal prices, destination in range, infeasible gaps, start full vs empty, detour pricing). Greedy = DP on 300 Hypothesis cases + 500 seeded routes. Stop-penalty plan = brute force on 250 random cases.

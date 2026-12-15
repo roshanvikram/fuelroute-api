@@ -26,7 +26,9 @@
   * `compute_ms` ≈ **40 ms**; nearly all of `total_ms` is the public OSRM server
   * per-stage `timings_ms`
 
-### 1:30 – Map (30 s)
+### 1:30 – Web app & map (30 s)
+
+* Open http://localhost:8000/, click the "Chicago → Miami" example, and walk through the cost cards and the stop list. Click a stop to zoom the map to it.
 
 * Open `map_url` in the browser.
 * Point out the route line, A/B markers, numbered stops (click one for the popup) and the summary panel.
@@ -59,7 +61,7 @@
 ### 4:15 – Tests & benchmark (30 s)
 
 * Run `make test`:
-  * 116 tests, ~99% coverage, no network
+  * 117 tests, ~99% coverage, no network
   * greedy = exact DP on 800 random routes (Hypothesis + seeded)
   * stop-penalty plan = brute force
   * API asserts `routing_api_calls == 1`, then `0` on the cache hit

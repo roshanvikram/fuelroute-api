@@ -232,3 +232,10 @@ def test_unhandled_error_is_500_envelope(client, stations, monkeypatch):
     monkeypatch.setattr(api.views, "plan_trip", boom)
     resp = post(client)
     assert resp.status_code == 500 and resp.json()["error"]["code"] == "internal_error"
+
+
+def test_home_page_is_the_web_app(client, db):
+    resp = client.get("/")
+    html = resp.content.decode()
+    assert resp.status_code == 200 and resp["Content-Type"].startswith("text/html")
+    assert 'id="form"' in html and "/api/v1/route/" in html and "leaflet" in html
