@@ -53,7 +53,26 @@ async function load() {
 
   // spend chart
   const h = hist.ok ? hist.body.slice(0, 20).reverse() : [];
-  barChart($("#spark"), h.map((x) => ({ value: x.total_fuel_cost, label: `${x.start_label} → ${x.finish_label} · ${ago(x.created)}` })), { fmt: (v) => money(v) });
+  const st = (lbl) => (lbl.split(",").pop() || lbl).trim().slice(0, 2).toUpperCase();
+  const city = (lbl) => lbl.split(",")[0].trim();
+  if (h.length) {
+    const total = h.reduce((a, x) => a + x.total_fuel_cost, 0);
+    const miles = h.reduce((a, x) => a + x.distance_miles, 0);
+    const hi = h.reduce((a, x) => (x.total_fuel_cost > a.total_fuel_cost ? x : a));
+    $("#spark").insertAdjacentHTML("beforebegin", `<div class="cc-sum">
+      <div><small>Total</small><b>${money(total, 0)}</b></div>
+      <div><small>Average per route</small><b>${money(total / h.length, 0)}</b></div>
+      <div><small>Fuel per mile</small><b>${money(total / miles, 3)}</b></div>
+      <div><small>Most expensive</small><b>${esc(city(hi.start_label))} → ${esc(city(hi.finish_label))}</b></div></div>`);
+  }
+  barChart($("#spark"), h.map((x) => ({ ...x, value: x.total_fuel_cost })), {
+    fmt: (v) => money(v, 0),
+    tick: (v) => money(v, 0),
+    x: (d) => `${st(d.start_label)}→${st(d.finish_label)}`,
+    label: (d) => `${d.start_label} → ${d.finish_label} · ${num(d.distance_miles, 0)} mi · ${d.stops} stops · ${ago(d.created)}`,
+    xEvery: h.length > 12 ? 2 : 1,
+    highlightLast: true,
+  });
 
   const row = (t, href, sub) => `<li><a href="${href}"><b>${esc(t)}</b><small>${sub}</small></a></li>`;
   $("#recent").innerHTML = (hist.ok ? hist.body.slice(0, 5) : []).map((x) => row(`${x.start_label} → ${x.finish_label}`, planUrl(x.start, x.finish), `${num(x.distance_miles, 0)} mi · ${money(x.total_fuel_cost)} · ${ago(x.created)}`)).join("")

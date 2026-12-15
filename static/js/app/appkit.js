@@ -30,27 +30,54 @@ export function toCsv(head, rows) {
   return [head.map(q).join(","), ...rows.map((r) => r.map(q).join(","))].join("\n");
 }
 
-/** Single-series vertical bar chart (SVG) with per-bar hover tooltip via <title> and a floating label. */
-export function barChart(el, data, { fmt = String, height = 160, label = (d) => d.label } = {}) {
-  if (!data.length) { el.innerHTML = '<p class="hint">Nothing to chart yet.</p>'; return; }
-  const max = Math.max(...data.map((d) => d.value)) || 1;
-  const w = 100 / data.length;
-  el.innerHTML = `<svg viewBox="0 0 100 ${height}" preserveAspectRatio="none" class="vbars" role="img" aria-label="Bar chart">
-    ${[0.25, 0.5, 0.75].map((g) => `<line x1="0" x2="100" y1="${height - g * (height - 8)}" y2="${height - g * (height - 8)}" class="grid"/>`).join("")}
-    ${data.map((d, i) => {
-      const h = Math.max(1.5, (d.value / max) * (height - 8));
-      return `<rect class="bar" x="${i * w + w * 0.14}" width="${w * 0.72}" y="${height - h}" height="${h}" rx="0.8" data-i="${i}"><title>${esc(label(d))}: ${esc(fmt(d.value))}</title></rect>`;
-    }).join("")}
-  </svg><div class="chart-tip" hidden></div>`;
+/** A "nice" axis maximum: the next 1 / 2 / 2.5 / 5 × 10^k at or above v. */
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const k = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 2.5, 5, 10].map((m) => m * k).find((m) => m >= v);
+}
+
+/**
+ * Single-series column chart in plain HTML (crisp at any width): a y-axis with 4 gridlines,
+ * columns capped at `maxBar` px wide so a few data points don't turn into slabs, value labels
+ * when there are few columns (otherwise only the highest), x labels, and a hover tooltip.
+ * Options: fmt(value) for values, tick(value) for the axis, x(d) short label, label(d) tooltip,
+ * xEvery (label every nth column), highlightLast (accent the most recent column).
+ */
+export function barChart(el, data, { fmt = String, tick = fmt, x = () => "", label = (d) => d.label, height = 180, maxBar = 44, xEvery = 1, highlightLast = false } = {}) {
+  if (!data.length) { el.innerHTML = '<p class="hint cc-empty">Nothing to chart yet.</p>'; return; }
+  const top = niceMax(Math.max(...data.map((d) => d.value)));
+  const maxV = Math.max(...data.map((d) => d.value));
+  const showAll = data.length <= 10;
+  const ticks = [1, 0.75, 0.5, 0.25, 0];
+  el.innerHTML = `<div class="cc" style="--h:${height}px;--max-bar:${maxBar}px">
+    <div class="cc-y" aria-hidden="true">${ticks.map((t) => `<span>${esc(tick(top * t))}</span>`).join("")}</div>
+    <div class="cc-plot">
+      <div class="cc-grid" aria-hidden="true">${ticks.map(() => "<i></i>").join("")}</div>
+      <div class="cc-cols" role="list">${data.map((d, i) => {
+        const pct = (100 * d.value) / top;
+        const cls = [highlightLast && i === data.length - 1 ? "last" : "", d.value === maxV ? "max" : ""].join(" ");
+        const val = showAll || d.value === maxV ? `<b class="cc-val">${esc(fmt(d.value))}</b>` : "";
+        return `<div class="cc-col ${cls}" role="listitem" tabindex="0" data-i="${i}" aria-label="${esc(label(d))}: ${esc(fmt(d.value))}">
+          <div class="cc-bar" style="height:${Math.max(pct, 1.5)}%">${val}</div></div>`;
+      }).join("")}</div>
+    </div>
+    <div></div>
+    <div class="cc-x" aria-hidden="true">${data.map((d, i) => `<span>${i % xEvery === 0 ? esc(x(d, i)) : ""}</span>`).join("")}</div>
+  </div><div class="chart-tip" hidden></div>`;
   const tip = el.querySelector(".chart-tip");
-  el.querySelector("svg").addEventListener("mousemove", (e) => {
-    const r = e.target.closest("rect.bar");
-    if (!r) { tip.hidden = true; return; }
-    const d = data[r.dataset.i];
+  const show = (col) => {
+    if (!col) { tip.hidden = true; return; }
+    const d = data[col.dataset.i];
     tip.innerHTML = `<b>${esc(fmt(d.value))}</b><span>${esc(label(d))}</span>`;
     const box = el.getBoundingClientRect();
-    tip.style.left = `${Math.min(box.width - 160, Math.max(0, e.clientX - box.left - 80))}px`;
+    const c = col.getBoundingClientRect();
+    tip.style.left = `${Math.min(box.width - 190, Math.max(0, c.left - box.left + c.width / 2 - 95))}px`;
     tip.hidden = false;
-  });
-  el.querySelector("svg").addEventListener("mouseleave", () => { tip.hidden = true; });
+  };
+  const cols = el.querySelector(".cc-cols");
+  cols.addEventListener("mouseover", (e) => show(e.target.closest(".cc-col")));
+  cols.addEventListener("focusin", (e) => show(e.target.closest(".cc-col")));
+  cols.addEventListener("mouseleave", () => { tip.hidden = true; });
+  cols.addEventListener("focusout", () => { tip.hidden = true; });
 }

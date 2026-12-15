@@ -36,8 +36,15 @@ drawStates();
 $("#state-chart").insertAdjacentHTML("beforebegin", `<p class="hint">Bars start at ${money(lo, 2)}, not $0, so the differences between states are visible.</p>`);
 
 // ---- histogram
-barChart($("#histo"), histogram.map((b) => ({ value: b.count, label: `${money(b.from)}–${money(b.to)}` })), { fmt: (v) => `${num(v)} stations`, height: 150 });
-$("#histo").insertAdjacentHTML("beforeend", `<div class="axis-row"><span>${money(histogram[0].from)}</span><span>${money(histogram.at(-1).to)}</span></div>`);
+barChart($("#histo"), histogram.map((b) => ({ ...b, value: b.count })), {
+  fmt: (v) => num(v),
+  tick: (v) => num(v),
+  x: (b) => `$${b.from.toFixed(2)}`,
+  label: (b) => `${money(b.from)}–${money(b.to)} per gallon · stations`,
+  xEvery: histogram.length > 8 ? 2 : 1,
+  height: 170,
+  maxBar: 34,
+});
 
 // ---- compare two states
 const opts = states.map((s) => `<option value="${s.state}">${s.state} · ${money(s.avg, 3)}</option>`).join("");
