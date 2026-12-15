@@ -278,3 +278,8 @@ def test_website_pages_render(client, path, marker):
 
 def test_planner_page_sets_csrf_cookie(client):
     assert "csrftoken" in client.get("/").cookies
+
+
+def test_favicon_redirects_to_static_icon(client):
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 301 and resp["Location"].endswith("img/favicon.svg")

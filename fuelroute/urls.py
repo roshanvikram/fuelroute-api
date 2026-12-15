@@ -1,11 +1,14 @@
 """Root URL configuration."""
 
 from django.contrib import admin
+from django.templatetags.static import static
 from django.urls import include, path
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
+    # browsers request /favicon.ico on pages without an icon link (Swagger, printable map)
+    path("favicon.ico", RedirectView.as_view(url=static("img/favicon.svg"), permanent=True)),
     path("", TemplateView.as_view(template_name="index.html", extra_context={"page": "planner"}), name="home"),
     path(
         "stations/",
