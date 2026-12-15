@@ -2,21 +2,29 @@
 
 from __future__ import annotations
 
+import json
+import time
+from collections.abc import Iterator
 from urllib.parse import urlencode
 
+import numpy as np
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Avg, Count, Max, Min
+from django.http import StreamingHttpResponse
 from django.urls import reverse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics, serializers
-from rest_framework.renderers import JSONRenderer, TemplateHTMLRenderer
+from rest_framework.exceptions import ValidationError
+from rest_framework.renderers import BaseRenderer, JSONRenderer, TemplateHTMLRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from accounts.models import PlanLog
+from fuelroute.geo import haversine_miles
 from routing.planner import plan_trip
 from stations.gazetteer import get_gazetteer
 from stations.index import get_station_index, is_index_loaded
@@ -54,11 +62,14 @@ QUERY_PARAMS = [
 ]
 
 
-def _plan(request: Request, data) -> dict:
+def _plan(request: Request, data, *, record: bool = True) -> dict:
     ser = RouteRequestSerializer(data=data)
     ser.is_valid(raise_exception=True)
     trip = ser.to_trip_request()
     body = plan_trip(trip)
+    # history=false: comparison/what-if calls that shouldn't land in the user's history
+    if record and str(data.get("history", "true")).lower() not in ("false", "0", "no"):
+        PlanLog.record(request.user, data, body)
     body["map_url"] = f"{reverse('route-map')}?{urlencode(trip.query_params())}"
     return body
 
@@ -272,3 +283,139 @@ class StationPointsView(APIView):
             step = len(rows) / sample
             rows = [rows[int(k * step)] for k in range(sample)]
         return Response({"fields": self.FIELDS, "rows": rows}, headers={"Cache-Control": "public, max-age=3600"})
+
+
+class EventStreamRenderer(BaseRenderer):
+    """Lets content negotiation accept ``Accept: text/event-stream`` (what EventSource sends).
+    The success path returns a StreamingHttpResponse; this only renders error envelopes."""
+
+    media_type = "text/event-stream"
+    format = "sse"
+    charset = "utf-8"
+
+    def render(self, data, accepted_media_type=None, renderer_context=None) -> bytes:
+        return _sse("error", data or {}).encode()
+
+
+class LiveTripView(APIView):
+    """Replay a planned trip in real time as Server-Sent Events.
+
+    Events: ``start`` (plan summary), ``tick`` (position, fuel, spent, next stop, ETA)
+    every ``LIVE_TICK_SECONDS``, ``refuel`` when passing a stop, and ``arrive``.
+    ``speed`` is simulated miles per real second; ``from_mile`` resumes a paused trip.
+    The route comes from the cache, so a live replay makes no extra routing call.
+    """
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "live"
+    renderer_classes = [JSONRenderer, EventStreamRenderer]
+    MAX_SECONDS = 600  # a replay never streams longer than 10 minutes
+
+    @extend_schema(
+        summary="Live trip replay (text/event-stream)",
+        parameters=[
+            *QUERY_PARAMS,
+            OpenApiParameter("speed", float, description="Simulated miles per second (1-500, default 25)"),
+            OpenApiParameter("from_mile", float, description="Resume from this mile marker"),
+        ],
+        responses={(200, "text/event-stream"): OpenApiTypes.STR, **ERRORS},
+        tags=["live"],
+    )
+    def get(self, request: Request) -> StreamingHttpResponse:
+        try:
+            speed = min(500.0, max(1.0, float(request.query_params.get("speed", 25))))
+            from_mile = max(0.0, float(request.query_params.get("from_mile", 0)))
+        except ValueError as exc:
+            raise ValidationError({"speed": "speed and from_mile must be numbers."}) from exc
+        plan = _plan(request, request.query_params, record=False)  # errors -> normal envelope
+        sim = TripReplay(plan)
+        tick = settings.LIVE_TICK_SECONDS
+        speed = max(speed, sim.total / self.MAX_SECONDS)
+        resp = StreamingHttpResponse(
+            sim.stream(speed, min(from_mile, sim.total), tick), content_type="text/event-stream"
+        )
+        resp["Cache-Control"] = "no-cache"
+        resp["X-Accel-Buffering"] = "no"  # tell proxies not to buffer the stream
+        return resp
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n"
+
+
+REFUEL_FIELDS = ("order", "name", "city", "state", "price_per_gallon", "gallons_purchased", "cost", "mile_marker")
+
+
+class TripReplay:
+    """Pure state of a trip at any mile marker, derived from the plan (no accumulation drift)."""
+
+    def __init__(self, plan: dict) -> None:
+        self.plan = plan
+        self.summary = plan["summary"]
+        coords = np.asarray(plan["route"]["geojson"]["geometry"]["coordinates"], dtype=float)
+        self.lon, self.lat = coords[:, 0], coords[:, 1]
+        seg = haversine_miles(self.lat[:-1], self.lon[:-1], self.lat[1:], self.lon[1:])
+        cum = np.concatenate([[0.0], np.cumsum(seg)])
+        self.total = float(plan["route"]["distance_miles"])
+        self.cum = cum * (self.total / cum[-1]) if cum[-1] > 0 else cum
+        self.mph = self.total / max(plan["route"]["duration_hours"], 1e-6)
+        self.mpg = self.summary["mpg"]
+        self.stops = sorted(plan["fuel_stops"], key=lambda s: s["mile_marker"])
+
+    def position(self, mile: float) -> tuple[float, float]:
+        return float(np.interp(mile, self.cum, self.lat)), float(np.interp(mile, self.cum, self.lon))
+
+    def fuel(self, mile: float) -> float:
+        level, at = self.summary["start_fuel_gallons"], 0.0
+        for s in self.stops:
+            if s["mile_marker"] > mile:
+                break
+            level, at = s["fuel_on_arrival_gallons"] + s["gallons_purchased"], s["mile_marker"]
+        return max(0.0, level - (mile - at) / self.mpg)
+
+    def spent(self, mile: float) -> float:
+        return sum(s["cost"] for s in self.stops if s["mile_marker"] <= mile)
+
+    def state(self, mile: float) -> dict:
+        lat, lon = self.position(mile)
+        nxt = next((s for s in self.stops if s["mile_marker"] > mile), None)
+        cap = self.summary["tank_capacity_gallons"]
+        fuel = self.fuel(mile)
+        return {
+            "mile": round(mile, 2),
+            "progress": round(mile / self.total, 4) if self.total else 1.0,
+            "lat": round(lat, 5),
+            "lon": round(lon, 5),
+            "fuel_gallons": round(fuel, 2),
+            "fuel_pct": round(100 * fuel / cap, 1) if cap else 0,
+            "range_left_miles": round(fuel * self.mpg, 1),
+            "spent": round(self.spent(mile), 2),
+            "elapsed_hours": round(mile / self.mph, 3),
+            "eta_hours": round((self.total - mile) / self.mph, 3),
+            "next_stop": None
+            if nxt is None
+            else {"order": nxt["order"], "name": nxt["name"], "city": nxt["city"], "state": nxt["state"],
+                  "miles_away": round(nxt["mile_marker"] - mile, 1), "price": nxt["price_per_gallon"]},
+        }  # fmt: skip
+
+    def stream(self, speed: float, mile: float, tick: float) -> Iterator[str]:
+        route = self.plan["route"]
+        yield _sse("start", {
+            "start": route["start"]["label"], "finish": route["finish"]["label"], "distance_miles": self.total,
+            "duration_hours": route["duration_hours"], "speed": speed, "from_mile": mile,
+            "total_fuel_cost": self.summary["total_fuel_cost"], "stops": len(self.stops),
+        })  # fmt: skip
+        step = speed * (tick or 0.5)
+        done = {s["order"] for s in self.stops if s["mile_marker"] < mile}  # passed before a resume
+        while True:
+            mile = min(self.total, mile + step)
+            for s in self.stops:
+                if s["order"] not in done and s["mile_marker"] <= mile:
+                    done.add(s["order"])
+                    yield _sse("refuel", {k: s[k] for k in REFUEL_FIELDS})
+            yield _sse("tick", self.state(mile))
+            if mile >= self.total:
+                break
+            if tick:
+                time.sleep(tick)
+        yield _sse("arrive", {"spent": round(self.spent(self.total), 2), "distance_miles": self.total})
