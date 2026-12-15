@@ -239,3 +239,25 @@ def test_home_page_is_the_web_app(client, db):
     html = resp.content.decode()
     assert resp.status_code == 200 and resp["Content-Type"].startswith("text/html")
     assert 'id="form"' in html and "/api/v1/route/" in html and "leaflet" in html
+
+
+def test_places_autocomplete(client, gazetteer):
+    body = client.get("/api/v1/places/", {"q": "spring"}).json()
+    assert [p["label"] for p in body] == ["Springfield, MO", "Springfield, IL"]
+    assert client.get("/api/v1/places/", {"q": "spring, il"}).json()[0]["state"] == "IL"
+    assert client.get("/api/v1/places/", {"q": "c"}).json() == []
+    assert len(client.get("/api/v1/places/", {"q": "spring", "limit": "1"}).json()) == 1
+
+
+def test_stats(client, stations):
+    body = client.get("/api/v1/stats/").json()
+    assert body["stations"] == 5 and body["states"] == 1
+    assert body["min_price"] == 1.0 and body["max_price"] == 3.9
+
+
+def test_station_points(client, stations):
+    body = client.get("/api/v1/stations/points/").json()
+    assert body["fields"][:4] == ["id", "lat", "lon", "price"] and len(body["rows"]) == 5
+    assert len(client.get("/api/v1/stations/points/", {"sample": "2"}).json()["rows"]) == 2
+    assert len(client.get("/api/v1/stations/points/", {"max_price": "3.0", "state": "il"}).json()["rows"]) == 2
+    assert len(client.get("/api/v1/stations/points/", {"sample": "x"}).json()["rows"]) == 5

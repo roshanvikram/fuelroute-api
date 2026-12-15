@@ -8,8 +8,10 @@ asking which country its nearest populated place belongs to.
 
 from __future__ import annotations
 
+import bisect
 import csv
 import gzip
+import heapq
 import re
 import threading
 from collections import defaultdict
@@ -92,6 +94,9 @@ class Gazetteer:
             if best is None or place.population > best.population:
                 self._by_name[row["key"]] = place
         self._places = places
+        # autocomplete index: unique US (key, state) entries sorted by key
+        self._suggest = sorted(self._by_key.items(), key=lambda kv: kv[0][0])
+        self._suggest_keys = [k[0] for k, _ in self._suggest]
         self._tree: cKDTree | None = None
         self._tree_lock = threading.Lock()
 
@@ -128,6 +133,18 @@ class Gazetteer:
         if hit is None:
             return None
         return GeocodeMatch(self._by_key[(hit[0], state)], "gazetteer_fuzzy", round(hit[1] / 100.0, 3))
+
+    def suggest(self, query: str, limit: int = 8) -> list[Place]:
+        """Places whose name starts with ``query`` (most populous first). "spring, mo" filters by state."""
+        text, _, state = query.partition(",")
+        prefix = normalize_place_name(text)
+        state = state.strip().upper()
+        if len(prefix) < 2:
+            return []
+        lo = bisect.bisect_left(self._suggest_keys, prefix)
+        hi = bisect.bisect_left(self._suggest_keys, prefix + "\uffff")
+        hits = (place for (_, st), place in self._suggest[lo:hi] if not state or st.startswith(state))
+        return heapq.nlargest(limit, hits, key=lambda p: p.population)
 
     def nearest(self, lat: float, lon: float) -> tuple[Place, float]:
         """Nearest populated place (any country) and its distance in miles."""

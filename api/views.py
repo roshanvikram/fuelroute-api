@@ -5,6 +5,8 @@ from __future__ import annotations
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.core.cache import cache
+from django.db.models import Avg, Count, Max, Min
 from django.urls import reverse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema
@@ -16,6 +18,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from routing.planner import plan_trip
+from stations.gazetteer import get_gazetteer
 from stations.index import get_station_index, is_index_loaded
 from stations.models import FuelStation
 
@@ -174,3 +177,98 @@ class HealthView(APIView):
                 "routing_provider": settings.ROUTING_PROVIDER,
             }
         )
+
+
+class PlaceSerializer(serializers.Serializer):
+    label = serializers.CharField()
+    name = serializers.CharField()
+    state = serializers.CharField()
+    lat = serializers.FloatField()
+    lon = serializers.FloatField()
+    population = serializers.IntegerField()
+
+
+class PlacesView(APIView):
+    """Autocomplete for US places, served from the offline gazetteer (no external call)."""
+
+    @extend_schema(
+        summary="Autocomplete US places",
+        parameters=[OpenApiParameter("q", str, required=True, description='Prefix, e.g. "chi" or "spring, mo"')],
+        responses={200: PlaceSerializer(many=True)},
+        tags=["places"],
+    )
+    def get(self, request: Request) -> Response:
+        q = request.query_params.get("q", "")[:80]
+        limit = min(max(int(request.query_params.get("limit", 8) or 8), 1), 20)
+        places = get_gazetteer().suggest(q, limit)
+        data = [
+            {"label": f"{p.name}, {p.state}", "name": p.name, "state": p.state, "lat": p.lat, "lon": p.lon,
+             "population": p.population}
+            for p in places
+        ]  # fmt: skip
+        return Response(data, headers={"Cache-Control": "public, max-age=86400"})
+
+
+class StatsSerializer(serializers.Serializer):
+    stations = serializers.IntegerField()
+    states = serializers.IntegerField()
+    avg_price = serializers.FloatField()
+    min_price = serializers.FloatField()
+    max_price = serializers.FloatField()
+
+
+class StatsView(APIView):
+    """Headline numbers for the dataset (cached for an hour)."""
+
+    @extend_schema(summary="Dataset statistics", responses={200: StatsSerializer}, tags=["stations"])
+    def get(self, request: Request) -> Response:
+        data = cache.get("stats:v1")
+        if data is None:
+            qs = FuelStation.objects.filter(lat__isnull=False)
+            agg = qs.aggregate(n=Count("id"), avg=Avg("price"), lo=Min("price"), hi=Max("price"))
+            data = {
+                "stations": agg["n"],
+                "states": qs.values("state").distinct().count(),
+                "avg_price": round(float(agg["avg"] or 0), 3),
+                "min_price": round(float(agg["lo"] or 0), 3),
+                "max_price": round(float(agg["hi"] or 0), 3),
+            }
+            cache.set("stats:v1", data, 3600)
+        return Response(data)
+
+
+class StationPointsView(APIView):
+    """All geocoded stations as compact rows, for map layers. ``sample`` thins them evenly."""
+
+    FIELDS = ["id", "lat", "lon", "price", "name", "city", "state"]
+
+    @extend_schema(
+        summary="Compact station points for maps",
+        parameters=[
+            OpenApiParameter("state", str),
+            OpenApiParameter("max_price", float),
+            OpenApiParameter("sample", int, description="Return about this many evenly spread points"),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+        tags=["stations"],
+    )
+    def get(self, request: Request) -> Response:
+        f = StationFilterSerializer(data=request.query_params)
+        f.is_valid(raise_exception=True)
+        qs = FuelStation.objects.filter(lat__isnull=False).order_by("id")
+        if "state" in f.validated_data:
+            qs = qs.filter(state=f.validated_data["state"].upper())
+        if "max_price" in f.validated_data:
+            qs = qs.filter(price__lte=f.validated_data["max_price"])
+        rows = [
+            [i, round(lat, 4), round(lon, 4), round(float(price), 3), name, city, state]
+            for i, lat, lon, price, name, city, state in qs.values_list(*self.FIELDS)
+        ]
+        try:
+            sample = int(request.query_params.get("sample", 0))
+        except ValueError:
+            sample = 0
+        if 0 < sample < len(rows):
+            step = len(rows) / sample
+            rows = [rows[int(k * step)] for k in range(sample)]
+        return Response({"fields": self.FIELDS, "rows": rows}, headers={"Cache-Control": "public, max-age=3600"})
