@@ -1,0 +1,31 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-docker-secret-change-me}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0
+      DATABASE_URL: postgres://fuelroute:fuelroute@db:5432/fuelroute
+      REDIS_URL: redis://redis:6379/0
+      ROUTING_PROVIDER: ${ROUTING_PROVIDER:-osrm}
+      ORS_API_KEY: ${ORS_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fuelroute
+      POSTGRES_USER: fuelroute
+      POSTGRES_PASSWORD: fuelroute
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fuelroute"]
+      interval: 2s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine

@@ -1,0 +1,246 @@
+{
+  "info": {
+    "name": "FuelRoute API",
+    "description": "Demo requests for the FuelRoute take-home. Run in order: #5 repeats #1 to show the cache hit.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Long route: New York → Los Angeles",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "route"
+          ]
+        },
+        "description": "Cross-country plan. Point at meta.routing_api_calls == 1 and meta.compute_ms.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Los Angeles, CA\",\n  \"max_range_miles\": 500,\n  \"mpg\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"legs <= max range\", () => { const m = [0, ...b.fuel_stops.map(s => s.mile_marker), b.route.distance_miles].slice(1); for (let i = 1; i < m.length; i++) pm.expect(m[i] - m[i-1]).to.be.at.most(b.summary.max_range_miles); });",
+              "pm.test(\"tank never over capacity\", () => b.fuel_stops.forEach(s => pm.expect(s.fuel_on_arrival_gallons + s.gallons_purchased).to.be.at.most(b.summary.tank_capacity_gallons + 1e-6)));",
+              "console.log(`routing_api_calls=${b.meta.routing_api_calls} cache_hit=${b.meta.cache_hit} compute_ms=${b.meta.compute_ms} total_ms=${b.meta.total_ms}`);",
+              "pm.test(\"exactly one routing call (or zero if cached)\", () => pm.expect(b.meta.routing_api_calls).to.be.at.most(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Short route: Austin → Houston (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route/?start=Austin, TX&finish=Houston, TX",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "route"
+          ],
+          "query": [
+            {
+              "key": "start",
+              "value": "Austin, TX"
+            },
+            {
+              "key": "finish",
+              "value": "Houston, TX"
+            }
+          ]
+        },
+        "description": "Single stop. GET with query params, handy in a browser."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test(\"legs <= max range\", () => { const m = [0, ...b.fuel_stops.map(s => s.mile_marker), b.route.distance_miles].slice(1); for (let i = 1; i < m.length; i++) pm.expect(m[i] - m[i-1]).to.be.at.most(b.summary.max_range_miles); });",
+              "pm.test(\"tank never over capacity\", () => b.fuel_stops.forEach(s => pm.expect(s.fuel_on_arrival_gallons + s.gallons_purchased).to.be.at.most(b.summary.tank_capacity_gallons + 1e-6)));",
+              "console.log(`routing_api_calls=${b.meta.routing_api_calls} cache_hit=${b.meta.cache_hit} compute_ms=${b.meta.compute_ms} total_ms=${b.meta.total_ms}`);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Invalid: non-US start → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "route"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Toronto, ON\",\n  \"finish\": \"Chicago, IL\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"400 outside_usa\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().error.code).to.eql(\"outside_usa\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Infeasible: San Francisco → Las Vegas → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "route"
+          ]
+        },
+        "description": "The dataset has no stations between San Francisco and the Nevada line (536 mi > 500 mi range).",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"San Francisco, CA\",\n  \"finish\": \"Las Vegas, NV\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"422 infeasible_route with gap location\", () => { pm.response.to.have.status(422); const e = pm.response.json().error; pm.expect(e.code).to.eql(\"infeasible_route\"); pm.expect(e.details).to.have.property(\"gap_start\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Cache hit: repeat New York → Los Angeles",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/route/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "route"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Los Angeles, CA\",\n  \"max_range_miles\": 500,\n  \"mpg\": 10\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"served from cache with zero routing calls\", () => { const b = pm.response.json(); pm.expect(b.meta.cache_hit).to.be.true; pm.expect(b.meta.routing_api_calls).to.eql(0); });",
+              "pm.test(\"fast\", () => pm.expect(pm.response.json().meta.total_ms).to.be.below(100));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
