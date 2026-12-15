@@ -2,7 +2,9 @@
 
 A Django REST API that takes a start and finish anywhere in the USA and returns the driving route, a map, and the most cost-effective fuel stops along it, for a vehicle with a 500-mile range at 10 MPG, priced from the provided OPIS truck-stop CSV. Each uncached request makes **exactly one routing API call** (OSRM, free, no key). Repeat requests make **zero**. Station matching and optimisation run in memory in **< 50 ms** using a KD-tree and a provably optimal greedy algorithm, which is checked against an exact DP solver in the tests.
 
-**Stack:** Python 3.12 · Django 6.1.4 (latest stable) · DRF 3.18 · drf-spectacular · numpy/scipy (`cKDTree`) · RapidFuzz · SQLite (Postgres/Redis optional) · pytest + Hypothesis · Ruff · Docker.
+**Stack:** Python 3.12 · Django 6.1.4 (latest stable) · DRF 3.18 · drf-spectacular · numpy/scipy (`cKDTree`) · RapidFuzz · SQLite (Postgres/Redis optional) · pytest + Hypothesis · Ruff · Docker · WhiteNoise + gunicorn. The website is served by the same Django app: templates + vanilla ES modules + Leaflet, no build step.
+
+**Live demo:** _not deployed yet: see [Deploy](#deploy) (one click on Render from this repo)._
 
 ---
 
@@ -20,16 +22,43 @@ Or use `make setup && make run` (`PORT=8765 make run` if 8000 is busy). Then ope
 
 | URL | What |
 |---|---|
-| **http://localhost:8000/** | **Web app**: enter a trip, see the map, stops and cost (shareable URLs) |
+| **http://localhost:8000/** | **Website**: route planner with map, stops, fuel chart, shareable links |
+| http://localhost:8000/stations/ | Station explorer: all stations on a clustered map, filters, top-20 cheapest |
+| http://localhost:8000/about/ | How the algorithm works |
 | http://localhost:8000/api/docs/ | Swagger UI with examples |
 | http://localhost:8000/api/v1/route/?start=New%20York,%20NY&finish=Los%20Angeles,%20CA | JSON plan (GET works in a browser) |
 | http://localhost:8000/api/v1/route/map/?start=New%20York,%20NY&finish=Los%20Angeles,%20CA | Leaflet map |
 | http://localhost:8000/api/v1/stations/?state=TX&max_price=3.2 | Station listing |
+| http://localhost:8000/api/v1/places/?q=spring,%20mo | Place autocomplete (offline gazetteer) |
 | http://localhost:8000/api/v1/health/ | Health and index status |
 
 To rebuild stations from the raw CSV instead of the fixture (offline, ~3 s): `python manage.py load_stations data/fuel-prices-for-be-assessment.csv`.
 
 **Docker** (Postgres + Redis + gunicorn): `docker compose up --build`, then visit http://localhost:8000.
+
+## Website
+
+A single-page-feel site on top of the public API, served by Django (one repo, one deploy):
+
+* **Planner (`/`).** Hero with live dataset stats, then a full-screen map with a floating glass panel:
+  * **Inputs:** From/To with instant autocomplete (`/api/v1/places/`), a swap button, advanced options (mpg, range, corridor, cost per stop, start tank, detour pricing) and example chips.
+  * **While planning:** a skeleton loader with the planning stages.
+  * **Map:** the route draws itself, then a truck drives it and pauses at each stop. Pins are colored by price, with a "Best price" badge.
+  * **Results:** cost cards that count up, a stops timeline (click to fly to a stop), a fuel-level sawtooth chart, a performance badge (compute ms, cache hit, routing calls) and friendly error states. An infeasible route draws the fuel gap on the map.
+  * **Sharing:** every plan has a shareable URL (Copy link) and a Download JSON button.
+* **Station explorer (`/stations/`).** All 6,620 stations in price-colored clusters, a state filter and a max-price slider, and a top-20 cheapest table (click a row to zoom).
+* **About (`/about/`).** The pipeline, the optimality argument and the assumptions.
+* **Design.** A dark "mission control" glass theme:
+  * an animated mesh-gradient background with a highway-network canvas built from 400 real station positions (30 fps, paused when the tab is hidden), a grain overlay and pointer parallax;
+  * glass panels with a rotating glow border and a cursor spotlight;
+  * fonts: Space Grotesk, Inter and JetBrains Mono.
+* **Interaction and accessibility:**
+  * a light theme toggle, persisted;
+  * a command palette on ⌘K / Ctrl+K;
+  * a draggable bottom sheet on phones;
+  * full `prefers-reduced-motion` support (all motion off, background static);
+  * keyboard-navigable autocomplete and palette, and a skip link.
+* **Code.** `static/js/app/` holds app logic: `common.js` (API client, CSRF, toasts, theme, palette), `planner.js` and `stations.js`. `static/js/fx/` holds pure effects: `background.js`, `motion.js` and `map-fx.js`. There is no inline JS. POSTs send the CSRF token, and no secrets reach the browser.
 
 ## API
 
@@ -124,8 +153,9 @@ stations/         FuelStation model, loader.py (parse/filter/dedupe/geocode), ga
 routing/          providers/ (OSRM, ORS), locations.py, service.py (cache), matching.py,
                   optimizer.py (no Django imports), planner.py (orchestration + timings)
 api/              views, serializers (validation + OpenAPI), exceptions (error envelope)
-templates/        index.html (web app on top of the API), route_map.html (printable map)
-tests/            117 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
+templates/        base.html, index.html (planner), stations.html, about.html, route_map.html (printable map)
+static/           css/app.css (design system), js/app/ (page logic), js/fx/ (visual effects), img/
+tests/            124 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
 scripts/          benchmark.py
 ```
 
@@ -191,6 +221,12 @@ It is verified against brute force over all stop subsets. NY→LA becomes **8 st
 * **Positions.** Station positions are city-level, so mile markers and `detour_miles` are approximate (see limitations).
 * **Distances.** Leg distances are measured along the route at the point nearest each station; the off-road detour is reported but not added to fuel burn (unless `include_detour`, which affects ranking only).
 * **Stop penalty.** `stop_penalty` defaults to $10. Set it to 0, or `DEFAULT_STOP_PENALTY=0`, to return the strict fuel-cost minimum by default.
+* **Website stack.** The brief suggested Tailwind (CDN), Alpine.js, Chart.js, GSAP and CARTO dark tiles. I kept the same look and behaviour with fewer dependencies:
+  * hand-written CSS instead of Tailwind: the Tailwind CDN build is for prototyping only and costs Lighthouse points;
+  * small vanilla ES modules instead of Alpine;
+  * an inline SVG fuel chart instead of Chart.js (~200 KB saved);
+  * the Web Animations API and CSS instead of GSAP;
+  * **Esri Dark/Light Gray Canvas** tiles instead of CARTO, because CARTO's basemaps now return "API key required" for keyless use.
 * **Matching radius.** A point within 50 miles of a US populated place, and nearer to it than to any Canadian or Mexican one, counts as inside the USA.
 
 ## Performance
@@ -218,7 +254,7 @@ It is verified against brute force over all stop subsets. NY→LA becomes **8 st
 ## Tests
 
 ```bash
-make test        # ruff + 117 tests, ~99% coverage, no network (HTTP mocked with `responses`)
+make test        # ruff + 124 tests, ~99% coverage, no network (HTTP mocked with `responses`)
 ```
 
 * **Optimiser:** hand-built scenarios (cheaper station ahead, equal prices, destination in range, infeasible gaps, start full vs empty, detour pricing). Greedy = DP on 300 Hypothesis cases + 500 seeded routes. Stop-penalty plan = brute force on 250 random cases.
@@ -228,8 +264,37 @@ make test        # ruff + 117 tests, ~99% coverage, no network (HTTP mocked with
   * response shape and invariants: legs ≤ range, tank ≤ 50 gal, gallons balance
   * `routing_api_calls == 1` cold and `0` on cache hit
   * error codes: 400 non-US, 400 validation, 422 infeasible / no route, 502 provider down, 504 timeout, 429 throttled, 404/405/500 envelopes
-  * map HTML, station filters, health, OpenAPI schema
+  * map HTML, station filters, places autocomplete, stats, health, OpenAPI schema
+  * website pages render with Open Graph tags and no inline scripts
 * **CI:** `.github/workflows/ci.yml` runs ruff, `manage.py check`, the migrations check, schema validation, pytest with `--cov-fail-under=90`, and a fixture load + idempotent reload.
+
+## Deploy
+
+The repo deploys as a single Docker web service. Gunicorn runs 2 workers with `--preload`, WhiteNoise serves hashed, compressed static files, and `DEBUG=False`. On start, the container runs `migrate` and `loaddata stations` (idempotent).
+
+**Render (free).** New → **Blueprint** → select this repo. `render.yaml` sets up the service:
+
+* it generates `DJANGO_SECRET_KEY` and uses `fuelroute.settings.prod`;
+* the health check is `/api/v1/health/`;
+* Render's own hostname is added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically (from `RENDER_EXTERNAL_HOSTNAME`);
+* add more hosts with `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`.
+
+**Railway / Fly / anything Docker.** Build the `Dockerfile` and set these env vars:
+
+* `DJANGO_SECRET_KEY`
+* `DJANGO_ALLOWED_HOSTS=<your host>`
+* `DJANGO_CSRF_TRUSTED_ORIGINS=https://<your host>`
+* `DJANGO_SECURE_COOKIES=true`
+
+The container listens on `$PORT` (default 8000).
+
+**Cold starts.** Render's free plan sleeps after ~15 minutes idle. The first request then takes ~30–60 s while the container boots and the indexes warm. After that, requests are as fast as locally.
+
+Checked locally with the production settings and gunicorn (DEBUG=False):
+
+* every page and the API return 200, and unknown paths return the JSON 404;
+* hashed assets are served `immutable`, and ES module imports are rewritten to the hashed files (`fuelroute/storage.py`), so each module loads once;
+* `manage.py check --deploy` leaves only the HSTS and SSL-redirect warnings, both opt-in by env var because the platform's edge terminates TLS.
 
 ## Known limitations
 
@@ -248,4 +313,4 @@ make test        # ruff + 117 tests, ~99% coverage, no network (HTTP mocked with
 
 ---
 
-Data attribution: place names © [GeoNames](https://www.geonames.org/) (CC BY 4.0) and the US Census Bureau Gazetteer (public domain). Map tiles © OpenStreetMap contributors. Routing by OSRM.
+Data attribution: place names © [GeoNames](https://www.geonames.org/) (CC BY 4.0) and the US Census Bureau Gazetteer (public domain). Map tiles © Esri, HERE, Garmin and OpenStreetMap contributors (website) and © OpenStreetMap contributors (printable map). Routing by OSRM.

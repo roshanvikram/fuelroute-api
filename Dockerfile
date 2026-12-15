@@ -17,4 +17,4 @@ USER app
 EXPOSE 8000
 # migrate + load the committed fixture (idempotent), then serve. --preload warms the
 # station KD-tree and gazetteer once in the master and shares them with the workers.
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py loaddata stations && gunicorn fuelroute.wsgi:application --bind 0.0.0.0:8000 --workers ${WEB_CONCURRENCY:-3} --preload --timeout 30 --access-logfile -"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py loaddata stations && gunicorn fuelroute.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers ${WEB_CONCURRENCY:-2} --preload --timeout 30 --access-logfile -"]

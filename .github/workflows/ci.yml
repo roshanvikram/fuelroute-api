@@ -36,3 +36,10 @@ jobs:
           python manage.py migrate --noinput
           python manage.py loaddata stations
           python manage.py load_stations --no-census --export /tmp/g.csv --unmatched /tmp/u.csv
+      - name: Production static build
+        env:
+          DJANGO_SETTINGS_MODULE: fuelroute.settings.prod
+          DJANGO_SECRET_KEY: ci-only-not-secret
+        run: |
+          python manage.py collectstatic --noinput
+          python manage.py check --deploy --fail-level ERROR
