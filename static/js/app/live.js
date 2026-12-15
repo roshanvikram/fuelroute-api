@@ -17,6 +17,13 @@ let trail = null;
 let routePts = [];
 let lowWarned = false;
 let milestones = new Set();
+let voice = (() => { try { return localStorage.getItem("fr-live-voice") === "1" && "speechSynthesis" in window; } catch (e) { return false; } })();
+function say(text) {
+  if (!voice) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.05;
+  window.speechSynthesis.speak(u);
+}
 
 const TRUCK = `<div class="truck live"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></div>`;
 
@@ -41,6 +48,7 @@ function shell() {
     <div class="live-row">
       <div class="seg" role="radiogroup" aria-label="Simulation speed">${SPEEDS.map((v) => `<input type="radio" name="live-speed" id="ls-${v}" value="${v}" ${v === speed ? "checked" : ""}><label for="ls-${v}">${v}×</label>`).join("")}</div>
       <label class="toggle" style="padding:0;gap:8px">Follow<input type="checkbox" id="live-follow" ${follow ? "checked" : ""}></label>
+      <label class="toggle" style="padding:0;gap:8px" title="Spoken announcements">Voice<input type="checkbox" id="live-voice" ${voice ? "checked" : ""}></label>
     </div>
     <p class="hint" style="margin-top:6px">${speed}× = ${speed} simulated miles every real second.</p>
 
@@ -76,6 +84,12 @@ function shell() {
     if (status === "live") { close(); start(lastMile); }
   }));
   $("#live-follow").addEventListener("change", (e) => { follow = e.target.checked; });
+  $("#live-voice").addEventListener("change", (e) => {
+    voice = e.target.checked && "speechSynthesis" in window;
+    try { localStorage.setItem("fr-live-voice", voice ? "1" : "0"); } catch (err) { /* ignore */ }
+    if (voice) say("Voice announcements on.");
+    else window.speechSynthesis?.cancel();
+  });
   loadFeed();
 }
 
@@ -122,12 +136,14 @@ function start(fromMile = 0) {
   es.addEventListener("refuel", (e) => {
     const s = JSON.parse(e.data);
     log(`⛽ Stop ${s.order}: <b>${esc(s.name)}</b>, ${esc(s.city)} ${esc(s.state)} · +${num(s.gallons_purchased, 1)} gal @ ${money(s.price_per_gallon, 3)} = <b>${money(s.cost)}</b>`, "fuel");
+    say(`Fuel stop ${s.order}, ${s.city}. ${Math.round(s.gallons_purchased)} gallons for ${Math.round(s.cost)} dollars.`);
     toast(`Refueled at stop ${s.order}`, `${num(s.gallons_purchased, 1)} gal for ${money(s.cost)} · ${s.city}, ${s.state}`, "success", 2600);
   });
   es.addEventListener("arrive", (e) => {
     const d = JSON.parse(e.data);
     log(`🏁 Arrived. Total fuel spent <b>${money(d.spent)}</b> over ${num(d.distance_miles, 0)} miles.`, "ok");
     toast("Arrived!", `Fuel spent: ${money(d.spent)}`, "success", 4000);
+    say(`Arrived. Total fuel spent ${Math.round(d.spent)} dollars.`);
     close();
     setStatus("arrived", "Arrived");
     lastMile = 0;
@@ -166,11 +182,12 @@ function onTick(t) {
     : `<small>Next stop</small><b>Destination</b><span>${num(store.plan.route.distance_miles - t.mile, 0)} mi to go</span>`;
 
   for (const m of [25, 50, 75]) {
-    if (t.progress * 100 >= m && !milestones.has(m)) { milestones.add(m); log(`${m}% of the way · ${money(t.spent)} spent so far`); }
+    if (t.progress * 100 >= m && !milestones.has(m)) { milestones.add(m); log(`${m}% of the way · ${money(t.spent)} spent so far`); say(`${m} percent of the way.`); }
   }
   if (t.fuel_pct < 15 && t.fuel_pct > 0 && !lowWarned && (!n || n.miles_away > 5)) {
     lowWarned = true;
     log(`Low fuel: ${num(t.fuel_gallons, 1)} gal (${num(t.range_left_miles, 0)} mi of range)`, "warn");
+    say(`Low fuel. ${Math.round(t.range_left_miles)} miles of range left.`);
   }
   if (t.fuel_pct >= 15) lowWarned = false;
 }

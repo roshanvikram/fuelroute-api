@@ -65,23 +65,33 @@ on("plan", ({ plan, params }) => {
 const tripRow = (t, extra = "") => `<li class="trip" data-start="${esc(t.start)}" data-finish="${esc(t.finish)}" data-params="${esc(JSON.stringify(t.params || {}))}" tabindex="0">
   <div><b>${esc(t.name)}</b><small>${num(t.distance_miles, 0)} mi · ${t.stops} stops · ${money(t.total_fuel_cost)}${t.savings ? ` · <span class="save">saved ${money(t.savings, 0)}</span>` : ""}</small></div>${extra}</li>`;
 
+const searchBox = `<input type="search" class="trip-search" id="trip-search" placeholder="Search trips by city…" aria-label="Search trips">`;
+function wireSearch(panel) {
+  const box = panel.querySelector("#trip-search");
+  box?.addEventListener("input", () => {
+    const q = box.value.trim().toLowerCase();
+    panel.querySelectorAll("li.trip").forEach((li) => { li.hidden = Boolean(q) && !li.textContent.toLowerCase().includes(q); });
+  });
+}
+
 async function renderTrips() {
   const panel = $("#panel-trips");
   const me = getMe();
   if (!me.authenticated) {
     const r = recents();
-    panel.innerHTML = `<h2>Trips</h2>${guestCta("Sign in to save trips and keep your planning history across devices.")}
+    panel.innerHTML = `<h2>Trips</h2>${guestCta("Sign in to save trips and keep your planning history across devices.")}${searchBox}
       <div class="section-title">Recent on this device</div>
       <ol class="trips">${r.length ? r.map((x) => tripRow({ name: x.label, start: x.params.start, finish: x.params.finish, params: x.params, distance_miles: x.miles, stops: x.stops, total_fuel_cost: x.cost })).join("") : '<li class="muted">Nothing yet.</li>'}</ol>`;
     wireCta(panel);
     wireTrips(panel);
+    wireSearch(panel);
     return;
   }
   panel.innerHTML = `<h2>Trips</h2><div class="sk" style="height:120px;margin-top:12px"></div>`;
   const [saved, hist] = await Promise.all([api("/api/v1/trips/"), api("/api/v1/history/")]);
   const savedRows = saved.ok ? saved.body : [];
   const histRows = hist.ok ? hist.body : [];
-  panel.innerHTML = `<h2>Trips</h2>
+  panel.innerHTML = `<h2>Trips</h2>${searchBox}
     <div class="section-title">Saved <small>${savedRows.length}</small></div>
     <ol class="trips" id="saved-list">${savedRows.length ? savedRows.map((t) => tripRow(t, `<div class="row-actions">
         <button type="button" class="icon-sm ${t.pinned ? "on" : ""}" data-pin="${t.id}" aria-pressed="${t.pinned}" aria-label="${t.pinned ? "Unpin" : "Pin"} ${esc(t.name)}" title="Pin">★</button>
@@ -90,6 +100,7 @@ async function renderTrips() {
     <div class="section-title">History <small>${histRows.length ? `<button type="button" class="link" id="clear-hist">Clear</button>` : ""}</small></div>
     <ol class="trips">${histRows.length ? histRows.map((h) => tripRow({ name: `${h.start_label} → ${h.finish_label}`, start: h.start, finish: h.finish, distance_miles: h.distance_miles, stops: h.stops, total_fuel_cost: h.total_fuel_cost, savings: h.savings }, `<time>${ago(h.created)}</time>`)).join("") : '<li class="muted">Trips you plan while signed in appear here.</li>'}</ol>`;
   wireTrips(panel);
+  wireSearch(panel);
   panel.querySelectorAll("[data-pin]").forEach((b) => b.addEventListener("click", async (e) => {
     e.stopPropagation();
     await api(`/api/v1/trips/${b.dataset.pin}/`, { method: "PATCH", data: { pinned: b.getAttribute("aria-pressed") !== "true" } });

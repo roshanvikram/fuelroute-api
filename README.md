@@ -40,7 +40,7 @@ To rebuild stations from the raw CSV instead of the fixture (offline, ~3 s): `py
 
 A single-page-feel site on top of the public API, served by Django (one repo, one deploy). Light theme by default; the moon button switches to dark, and the choice is remembered.
 
-### Sidebar features (Plan · Live · Trips · Garage · Account)
+### 38 features (Plan · Live · Trips · Garage · Account · Map)
 
 | # | Feature | Where |
 |---|---|---|
@@ -71,6 +71,17 @@ A single-page-feel site on top of the public API, served by Django (one repo, on
 | 25 | Sign up / sign in / sign out (email + password) | Account |
 | 26 | Personal stats: trips, miles, fuel planned, savings vs. naive | Account |
 | 27 | API token: create, rotate, revoke (shown once, with a curl example) | Account |
+| 28 | Round trip: price the return leg too (costs differ by direction) | Plan |
+| 29 | Cost projector: weekly / monthly / yearly fuel, miles and CO₂ | Plan |
+| 30 | Copy the itinerary as text | Plan |
+| 31 | Stops as CSV (for spreadsheets) | Plan |
+| 32 | Printable trip sheet with a checkbox per stop | Plan |
+| 33 | Cheapest fuel near me (25 mi, from your location) | Plan |
+| 34 | Map style: auto (theme), streets or satellite | Map |
+| 35 | Focus mode: hide the sidebar, full-screen map (F) | Map |
+| 36 | Keyboard shortcuts with a `?` help sheet (1–5 tabs, F, M, T, S, R) | Everywhere |
+| 37 | Live voice announcements (refuels, low fuel, milestones, arrival) | Live |
+| 38 | Search saved trips and history | Trips |
 
 **Accounts.** Django's built-in users, with sessions for the website and DRF tokens for scripts (`Authorization: Token …`). Signup and login are CSRF-protected and rate limited (10/min), and passwords go through Django's validators. Every user's trips, vehicles and history are private (`/api/v1/trips/`, `/vehicles/`, `/history/`). The live activity feed exposes only city names and totals.
 

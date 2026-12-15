@@ -140,7 +140,18 @@ function initPalette() {
  * Basemap matching the current theme: Esri Dark/Light Gray Canvas (free, keyless; CARTO's
  * basemaps now require an API key): a base layer plus a label layer.
  */
+export const MAP_STYLES = { auto: "Auto (theme)", streets: "Streets", satellite: "Satellite" };
+export const mapStyle = () => { try { return localStorage.getItem("fr-map-style") || "auto"; } catch (e) { return "auto"; } };
+
 export function baseTiles(L) {
+  const style = mapStyle();
+  const esri = (svc) => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`;
+  if (style === "streets" || style === "satellite") {
+    const attribution = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, HERE, Garmin, &copy; OpenStreetMap contributors';
+    const layers = [L.tileLayer(esri(style === "streets" ? "World_Street_Map" : "World_Imagery"), { maxZoom: 18, attribution })];
+    if (style === "satellite") layers.push(L.tileLayer(esri("Reference/World_Boundaries_and_Places"), { maxZoom: 18 }));
+    return L.layerGroup(layers);
+  }
   const tone = theme() === "dark" ? "Dark" : "Light";
   const url = (kind) => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${tone}_Gray_${kind}/MapServer/tile/{z}/{y}/{x}`;
   const attribution = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors';
