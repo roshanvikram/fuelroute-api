@@ -38,7 +38,45 @@ To rebuild stations from the raw CSV instead of the fixture (offline, ~3 s): `py
 
 ## Website
 
-A single-page-feel site on top of the public API, served by Django (one repo, one deploy):
+A single-page-feel site on top of the public API, served by Django (one repo, one deploy). Light theme by default; the moon button switches to dark, and the choice is remembered.
+
+### Sidebar features (Plan · Live · Trips · Garage · Account)
+
+| # | Feature | Where |
+|---|---|---|
+| 1 | Autocomplete for US places (offline gazetteer) | Plan |
+| 2 | Use my location (browser geolocation) as the start | Plan |
+| 3 | Vehicle picker: 5 presets + your garage (sets MPG and range) | Plan |
+| 4 | Advanced options: corridor, cost per stop, start tank, detour pricing | Plan |
+| 5 | Departure time → clock time at every stop and at arrival | Plan |
+| 6 | Fuel budget with an over/under meter | Plan |
+| 7 | Cost split between drivers, and cost per mile | Plan |
+| 8 | CO₂ estimate (10.18 kg per gallon of diesel) | Plan |
+| 9 | Hours-of-service plan: driving time, 10 h rests, 30 min breaks | Plan |
+| 10 | Price what-if slider (−25 % … +40 %) | Plan |
+| 11 | Strategy comparison: cost per stop $0 / $10 / $25 / $50 (click to re-plan) | Plan |
+| 12 | Map layer: every station in the corridor that the optimizer passed over | Plan |
+| 13 | Save trip ★ (account) | Plan |
+| 14 | Return trip in one click | Plan |
+| 15 | GPX export for GPS units | Plan |
+| 16 | Native share sheet (mobile), copy link, download JSON, printable map | Plan |
+| 17 | **Live trip mode**: the server streams the trip in real time (SSE) | Live |
+| 18 | Live fuel gauge, range left, money spent, drive time, ETA | Live |
+| 19 | Live next stop, progress bar with stop markers, follow-truck camera | Live |
+| 20 | Live trip log: refuels, milestones and low-fuel warnings; pause/resume at the same mile; 10×–120× speed | Live |
+| 21 | "Happening now" feed: what everyone is planning, with today's totals (anonymous) | Live |
+| 22 | Saved trips: pin, delete, re-plan with the same options | Trips |
+| 23 | History of every plan while signed in (or recent trips on this device for guests) | Trips |
+| 24 | Garage: add/remove your vehicles | Garage |
+| 25 | Sign up / sign in / sign out (email + password) | Account |
+| 26 | Personal stats: trips, miles, fuel planned, savings vs. naive | Account |
+| 27 | API token: create, rotate, revoke (shown once, with a curl example) | Account |
+
+**Accounts.** Django's built-in users, with sessions for the website and DRF tokens for scripts (`Authorization: Token …`). Signup and login are CSRF-protected and rate limited (10/min), and passwords go through Django's validators. Every user's trips, vehicles and history are private (`/api/v1/trips/`, `/vehicles/`, `/history/`). The live activity feed exposes only city names and totals.
+
+**Live trip mode.** `GET /api/v1/live/trip/?start=…&finish=…&speed=25&from_mile=0` returns `text/event-stream` events: `start`, a `tick` every 0.5 s (position, fuel, spent, next stop, ETA), `refuel` at each stop, and `arrive`. The replay is derived from the plan, so it adds no routing call (the route is cached). A replay never streams longer than 10 minutes, and gunicorn runs threaded workers so streams don't block other requests.
+
+### Pages and design
 
 * **Planner (`/`).** Hero with live dataset stats, then a full-screen map with a floating glass panel:
   * **Inputs:** From/To with instant autocomplete (`/api/v1/places/`), a swap button, advanced options (mpg, range, corridor, cost per stop, start tank, detour pricing) and example chips.
@@ -155,7 +193,8 @@ routing/          providers/ (OSRM, ORS), locations.py, service.py (cache), matc
 api/              views, serializers (validation + OpenAPI), exceptions (error envelope)
 templates/        base.html, index.html (planner), stations.html, about.html, route_map.html (printable map)
 static/           css/app.css (design system), js/app/ (page logic), js/fx/ (visual effects), img/
-tests/            124 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
+accounts/         users' vehicles, saved trips, plan log; auth/token/garage/trips/history/activity views
+tests/            137 tests, incl. dp_solver.py (exact DP used only to verify the optimiser)
 scripts/          benchmark.py
 ```
 
@@ -254,7 +293,7 @@ It is verified against brute force over all stop subsets. NY→LA becomes **8 st
 ## Tests
 
 ```bash
-make test        # ruff + 124 tests, ~99% coverage, no network (HTTP mocked with `responses`)
+make test        # ruff + 137 tests, ~99% coverage, no network (HTTP mocked with `responses`)
 ```
 
 * **Optimiser:** hand-built scenarios (cheaper station ahead, equal prices, destination in range, infeasible gaps, start full vs empty, detour pricing). Greedy = DP on 300 Hypothesis cases + 500 seeded routes. Stop-penalty plan = brute force on 250 random cases.
@@ -266,6 +305,8 @@ make test        # ruff + 124 tests, ~99% coverage, no network (HTTP mocked with
   * error codes: 400 non-US, 400 validation, 422 infeasible / no route, 502 provider down, 504 timeout, 429 throttled, 404/405/500 envelopes
   * map HTML, station filters, places autocomplete, stats, health, OpenAPI schema
   * website pages render with Open Graph tags and no inline scripts
+  * accounts: signup/login/logout, login CSRF, password rules, token rotate/revoke, per-user isolation, history logging
+  * live replay: event order, monotonic miles, fuel within the tank, spent equals the plan total, resume, error envelopes
 * **CI:** `.github/workflows/ci.yml` runs ruff, `manage.py check`, the migrations check, schema validation, pytest with `--cov-fail-under=90`, and a fixture load + idempotent reload.
 
 ## Deploy

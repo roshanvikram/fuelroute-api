@@ -2,6 +2,7 @@
 import { $, $$, api, esc, money, num, hours, priceColor, toast, baseTiles, PRESETS, reducedMotion } from "./common.js";
 import { countUp, splitReveal, reveal } from "../fx/motion.js";
 import { drawRoute, pinIcon, animateTruck } from "../fx/map-fx.js";
+import { store, emit } from "./state.js";
 
 const L = window.L;
 const form = $("#form");
@@ -31,6 +32,8 @@ let tiles = baseTiles(L).addTo(map);
 window.addEventListener("themechange", () => { map.removeLayer(tiles); tiles = baseTiles(L).addTo(map); });
 L.control.zoom({ position: "topright" }).addTo(map);
 const layer = L.layerGroup().addTo(map);
+store.map = map;
+store.layer = layer;
 
 const FitControl = L.Control.extend({
   options: { position: "topright" },
@@ -236,7 +239,7 @@ function renderPlan(plan, params) {
       <li class="tl-item" data-k="finish"><span class="tl-num" style="background:var(--amber)">B</span><div><div class="tl-name">${esc(plan.route.finish.label)}</div><div class="tl-meta">Arrive with ${num(s.fuel_at_destination_gallons, 1)} gal</div></div><div></div></li>
     </ol>
 
-    <div class="actions">
+    <div class="actions" id="actions">
       <button class="btn btn-sm" type="button" id="copy-link">Copy link</button>
       <button class="btn btn-sm" type="button" id="dl-json">Download JSON</button>
       <a class="btn btn-sm" href="${esc(plan.map_url)}" target="_blank" rel="noopener">Printable map</a>
@@ -268,6 +271,9 @@ function renderPlan(plan, params) {
   $("#timeline").addEventListener("click", focusStop);
   $("#timeline").addEventListener("keydown", (e) => { if (e.key === "Enter") focusStop(e); });
   if (innerWidth <= 720) setSheet(innerHeight * 0.5);
+  store.plan = plan;
+  store.params = params;
+  emit("plan", { plan, params });
   $("#sidebar-scroll").scrollTo({ top: results.offsetTop - 12, behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
@@ -300,7 +306,7 @@ function renderChart(el, plan) {
   const area = `${d}L${X(total).toFixed(1)},${Y(0)}L${X(0)},${Y(0)}Z`;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * total));
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fuel level along the route: starts at ${num(s.start_fuel_gallons, 1)} gallons, ${plan.fuel_stops.length} refuels, never below zero">
-    <defs><linearGradient id="fuelfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f59e0b" stop-opacity=".35"/><stop offset="1" stop-color="#f59e0b" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="fuelfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ec4899" stop-opacity=".35"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></linearGradient><linearGradient id="fuelline" x1="0" x2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
     ${[0.5].map((f) => `<line class="chart-grid" x1="${P.l}" x2="${W - P.r}" y1="${Y(cap * f)}" y2="${Y(cap * f)}"/>`).join("")}
     <line class="chart-cap" x1="${P.l}" x2="${W - P.r}" y1="${Y(cap)}" y2="${Y(cap)}"/>
     <line class="chart-zero" x1="${P.l}" x2="${W - P.r}" y1="${Y(0)}" y2="${Y(0)}"/>
@@ -364,6 +370,8 @@ const FRIENDLY = {
 };
 function renderError(err, status) {
   lastPlan = null;
+  store.plan = null;
+  emit("clear");
   clearMap();
   const d = err.details || {};
   const fieldMsgs = err.code === "validation_error" && typeof d === "object"
@@ -426,6 +434,14 @@ function planFromUrl() {
   }
 }
 window.addEventListener("fr:route-from-url", planFromUrl);
+store.fitRoute = fitRoute;
+store.cancelTruck = () => cancelTruck();
+store.readForm = readForm;
+store.planWith = (params) => {
+  writeForm(params);
+  $("#planner").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
+  return plan(readForm());
+};
 $("#hero-demo").addEventListener("click", (e) => {
   e.preventDefault();
   history.replaceState(null, "", e.currentTarget.getAttribute("href"));

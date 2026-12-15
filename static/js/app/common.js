@@ -71,13 +71,13 @@ export function toast(title, message = "", kind = "info", ms = 5000) {
 }
 
 // ---- theme ------------------------------------------------------------------------------
-export const theme = () => document.documentElement.dataset.theme || "dark";
+export const theme = () => document.documentElement.dataset.theme || "light";
 function initTheme() {
   $("#theme-btn")?.addEventListener("click", () => {
     const next = theme() === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem("fr-theme", next); } catch (e) { /* private mode */ }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#05060f" : "#eef2fb");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#070417" : "#f6f3ff");
     window.dispatchEvent(new CustomEvent("themechange", { detail: next }));
   });
 }

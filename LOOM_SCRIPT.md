@@ -43,7 +43,10 @@
   * Walk through the cost cards, the fuel-level sawtooth chart (never below zero, never above 50 gal), the timeline (click a stop to fly to it) and the performance badge.
   * Click **Copy link**, open it in a new tab: the same plan comes back from the cache. Then **Download JSON**.
 * **Phone width.** The panel becomes a draggable bottom sheet.
-* **⌘K.** Jump to another route. Toggle the light theme.
+* **Live tab.** Press start: the server streams the trip (SSE). The truck drives, the gauge drains, and refuels show in the log. Mention there's no extra routing call.
+* **Plan tools.** Compare strategies, the price what-if slider, and the corridor-stations layer.
+* **Sign in.** Save the trip and show Trips, Garage, and an API token in Account.
+* **⌘K.** Jump to another route. Toggle the dark theme.
 * **Station explorer.** Price-colored clusters, the state filter and the top-20 cheapest table.
 
 ### 2:30 – Code tour (105 s)
@@ -68,7 +71,7 @@
 ### 4:15 – Tests & benchmark (30 s)
 
 * Run `make test`:
-  * 124 tests, ~99% coverage, no network
+  * 137 tests, ~99% coverage, no network
   * greedy = exact DP on 800 random routes
   * stop-penalty plan = brute force
   * the API asserts `routing_api_calls == 1`, then `0` on the cache hit
