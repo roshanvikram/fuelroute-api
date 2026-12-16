@@ -4,7 +4,7 @@ A Django REST API that takes a start and finish anywhere in the USA and returns 
 
 **Stack:** Python 3.12 · Django 6.1.4 (latest stable) · DRF 3.18 · drf-spectacular · numpy/scipy (`cKDTree`) · RapidFuzz · SQLite (Postgres/Redis optional) · pytest + Hypothesis · Ruff · Docker · WhiteNoise + gunicorn. The website is served by the same Django app: templates + vanilla ES modules + Leaflet, no build step.
 
-**Live demo:** _not deployed yet: see [Deploy](#deploy) (one click on Render from this repo)._
+**Live demo:** https://fuelroute-api-two.vercel.app (Vercel + Neon Postgres). Sign in with the one-click demo account on the login page.
 
 ---
 
