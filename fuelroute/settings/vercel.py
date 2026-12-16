@@ -12,6 +12,8 @@ import os
 import secrets
 
 os.environ.setdefault("DJANGO_SECRET_KEY", secrets.token_urlsafe(50))
+if os.environ.get("POSTGRES_URL") and not os.environ.get("DATABASE_URL"):  # Vercel/Neon storage integration
+    os.environ["DATABASE_URL"] = os.environ["POSTGRES_URL"]
 os.environ.setdefault("DATABASE_URL", "sqlite:////tmp/fuelroute.sqlite3")
 os.environ.setdefault("DJANGO_SECURE_COOKIES", "true")
 
