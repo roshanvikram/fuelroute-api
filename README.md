@@ -353,6 +353,8 @@ make test        # ruff + 166 tests, ~99% coverage, no network (HTTP mocked with
 
 The repo deploys as a single Docker web service. Gunicorn runs 2 workers with `--preload`, WhiteNoise serves hashed, compressed static files, and `DEBUG=False`. On start, the container runs `migrate` and `loaddata stations` (idempotent).
 
+**Vercel (serverless).** Import this repo at vercel.com/new; `vercel.json` routes every request to `fuelroute/vercel_wsgi.py` (settings `fuelroute.settings.vercel`). On a cold start (~3 s) it builds a SQLite database in `/tmp` and loads the station fixture; WhiteNoise serves `static/` directly. Trade-offs, accepted for a demo: accounts and saved trips live in that instance's `/tmp`, so they reset on a cold start (set `DATABASE_URL` to a Postgres database to keep them), and the Live trip stream ends at the function's time limit. Set `DJANGO_SECRET_KEY` in the project's environment variables so sign-ins survive cold starts.
+
 **Render (free).** New → **Blueprint** → select this repo. `render.yaml` sets up the service:
 
 * it generates `DJANGO_SECRET_KEY` and uses `fuelroute.settings.prod`;

@@ -1,0 +1,16 @@
+.venv
+db.sqlite3
+staticfiles
+htmlcov
+tests
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+.hypothesis
+__pycache__
+*.pyc
+Dockerfile
+docker-compose.yml
+postman_collection.json
+LOOM_SCRIPT.md
